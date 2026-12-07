@@ -596,7 +596,8 @@
   $("countRange").addEventListener("input", e => { S.count = Number(e.target.value); render(); });
   $("hourRange").addEventListener("input", e => { S.hour = Number(e.target.value); render(); });
 
-  setupGate();
+  // البوابة معطّلة مؤقتاً حتى تتأكد المعلمة من المراحل. لتفعيلها: استبدلي السطر التالي بـ setupGate();
+  $("gate").classList.add("hidden"); $("app").classList.remove("hidden");
   render();
   setInterval(tick, 1000);
 </script>
