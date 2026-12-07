@@ -3,29 +3,563 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مقبس AuraPlug الذكي</title>
+<title>مقبس AuraPlug الذكي - المراحل</title>
 <style>
-  body { margin:0; padding:24px 16px; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; background:#f5f7fa; color:#1f2937; }
-  .card { max-width:680px; margin:0 auto; background:#fff; border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  h1 { font-size:1.4rem; margin:0 0 8px; }
-  p { line-height:1.7; }
-  a.btn { display:inline-block; margin-top:12px; padding:10px 16px; border-radius:10px; background:#2563eb; color:#fff; text-decoration:none; }
-  ol { padding-right:20px; line-height:1.8; }
-  .note { color:#6b7280; font-size:.9rem; }
+  :root { --bg:#f5f7fa; --card:#ffffff; --text:#1f2937; --muted:#6b7280; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111827; --card:#1f2937; --text:#f3f4f6; --muted:#9ca3af; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:var(--text); }
+  h1 { font-size:1.4rem; margin:0 0 6px; }
+  h2 { font-size:1.05rem; margin:0 0 10px; }
+  .sub { color:var(--muted); margin:0; font-size:.95rem; }
+  .wrap { max-width:780px; margin:0 auto; display:grid; gap:14px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  button { font:inherit; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button.tab { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button.tab.active { background:var(--accent); color:#fff; }
+  button.tab.locked, button:disabled { opacity:.45; cursor:not-allowed; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+  .msg { text-align:center; min-height:1.5em; margin-top:10px; font-size:.98rem; }
+  .note { font-size:.85rem; color:var(--muted); margin:8px 0 0; }
+  .hidden { display:none !important; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .row label { flex:1 1 160px; border:1px solid var(--muted); border-radius:10px; padding:9px; cursor:pointer; display:flex; gap:8px; align-items:center; font-size:.95rem; }
+  .row input { accent-color:var(--accent); }
+  .slider-row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:.95rem; }
+  .slider-row input { flex:1 1 200px; accent-color:var(--accent); }
+
+  .scene { position:relative; height:270px; perspective:900px; overflow:hidden; border-radius:14px;
+    background:repeating-linear-gradient(0deg,#e7e0d6 0 22px,#d8cfc2 22px 24px); }
+  .plate { position:absolute; left:6%; top:30%; width:120px; height:170px; border-radius:22px;
+    background:linear-gradient(145deg,#fafafa,#d4d4d8); transform:rotateY(-14deg) rotateX(5deg); transform-style:preserve-3d;
+    box-shadow:1px 1px 0 #a1a1aa,2px 2px 0 #a1a1aa,3px 3px 0 #a1a1aa,4px 4px 0 #a1a1aa,10px 16px 22px rgba(0,0,0,.35); }
+  .hole { position:absolute; top:40px; width:22px; height:46px; border-radius:8px; background:#27272a; box-shadow:inset 0 4px 8px rgba(0,0,0,.7); }
+  .hole.h1 { left:24px; } .hole.h2 { right:24px; }
+  .slot { position:absolute; left:15px; top:100px; width:90px; height:26px; border:2px dashed #71717a; border-radius:6px; }
+  .chip { position:absolute; left:15px; top:100px; width:90px; height:26px; border-radius:6px; background:#0f172a; color:#22c55e;
+    font-size:12px; font-weight:700; display:grid; place-items:center; box-shadow:inset 0 2px 4px rgba(0,0,0,.6); }
+  .chip.prog { background:#1e3a8a; color:#bfdbfe; animation:pulseChip 1.4s infinite; }
+  @keyframes pulseChip { 50% { box-shadow:0 0 12px #3b82f6; } }
+  .chipPart { position:absolute; top:4%; left:60%; width:90px; height:26px; border-radius:6px; background:#334155; color:#e2e8f0;
+    font-size:11px; font-weight:700; display:grid; place-items:center; box-shadow:3px 4px 8px rgba(0,0,0,.35);
+    transition:left .9s cubic-bezier(.4,.1,.2,1), top .9s cubic-bezier(.4,.1,.2,1); }
+  .chipPart.in { left:calc(6% + 15px); top:calc(30% + 100px); }
+  .led { position:absolute; bottom:12px; left:50%; margin-left:-7px; width:14px; height:14px; border-radius:50%; background:#9ca3af; transition:background .4s, box-shadow .4s; }
+  .led.green { background:#16a34a; box-shadow:0 0 14px #16a34a; }
+  .led.red { background:#dc2626; box-shadow:0 0 14px #dc2626; }
+  .led.blink { animation:blink .6s infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+
+  .plug { position:absolute; top:calc(30% + 40px); left:40%; width:64px; height:56px; transform:rotateY(-14deg);
+    transition:left .8s cubic-bezier(.4,.1,.2,1); cursor:pointer; }
+  .plug.in { left:calc(6% + 25px); }
+  .plug .body { position:absolute; left:0; top:0; width:64px; height:56px; border-radius:12px;
+    background:linear-gradient(145deg,#4b5563,#1f2937); box-shadow:4px 6px 10px rgba(0,0,0,.35); }
+  .plug .prong { position:absolute; left:-22px; width:24px; height:9px; border-radius:3px; background:#a1a1aa; }
+  .plug .prong.p1 { top:10px; } .plug .prong.p2 { top:37px; }
+  .plug:hover .body { filter:brightness(1.15); }
+  .cable { position:absolute; top:calc(30% + 68px); height:7px; border-radius:4px; background:#111827;
+    transition:left .8s cubic-bezier(.4,.1,.2,1), width .8s cubic-bezier(.4,.1,.2,1); }
+
+  .tv { position:absolute; left:66%; top:20%; width:30%; height:128px; transform:rotateY(-18deg) rotateX(4deg); transform-style:preserve-3d; }
+  .tvbody { position:absolute; inset:0; border-radius:10px; padding:7px 7px 7px; background:linear-gradient(160deg,#374151,#0f172a);
+    box-shadow:10px 14px 18px rgba(0,0,0,.35), 2px 2px 0 #030712, 4px 4px 0 #030712, 6px 6px 0 #030712; }
+  .stand { position:absolute; left:38%; width:24%; height:12px; bottom:-14px; border-radius:3px; background:#1f2937; box-shadow:4px 4px 6px rgba(0,0,0,.3); }
+  .screen { width:100%; height:100%; border-radius:4px; background:#0b1220; transition:background .6s; }
+  .screen.on { background:linear-gradient(160deg,#1e3a8a,#60a5fa 60%,#93c5fd); }
+  .tvlabel { position:absolute; left:0; right:0; bottom:-32px; font-size:.78rem; text-align:center; color:var(--text); }
+
+  .banner { display:none; background:#fef2f2; color:#991b1b; border:1px solid #dc2626; border-radius:10px; padding:10px; font-weight:600; text-align:center; margin-top:10px; }
+  @media (prefers-color-scheme: dark) { .banner { background:#450a0a; color:#fecaca; } }
+
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { padding:8px; border-bottom:1px solid var(--bg); text-align:center; }
+  th { color:var(--muted); font-weight:600; }
+  .flow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; }
+  .node { padding:8px 10px; border-radius:10px; background:var(--bg); border:2px solid var(--muted); font-size:.85rem; transition:all .3s; }
+  .node.lit { background:#2563eb; color:#fff; border-color:#2563eb; box-shadow:0 0 12px #2563eb; }
+  .arrow { color:var(--muted); }
+  .bars { display:grid; grid-template-columns:repeat(30,1fr); gap:2px; align-items:end; height:120px; margin-top:10px; }
+  .bar { background:#60a5fa; border-radius:3px 3px 0 0; min-height:2px; transition:height .4s; }
+  .bars2 { display:grid; grid-template-columns:repeat(24,1fr); gap:3px; align-items:end; height:110px; margin-top:10px; }
+  .bar2 { background:#9ca3af; border-radius:3px 3px 0 0; min-height:2px; transition:height .4s; }
+  .bar2.fast { background:var(--accent); }
+  .labels24 { display:grid; grid-template-columns:repeat(24,1fr); gap:3px; font-size:9px; text-align:center; color:var(--muted); margin-top:4px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; text-align:center; }
+  .stat { background:var(--bg); border-radius:10px; padding:10px; }
+  .stat .val { font-size:1.15rem; font-weight:700; }
+  .stat .lbl { font-size:.78rem; color:var(--muted); }
+  ul.log { font-size:.9rem; max-height:170px; overflow-y:auto; list-style:none; padding:0; margin:0; }
+  ul.log li { padding:6px 0; border-bottom:1px solid var(--bg); }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>مقبس AuraPlug الذكي</h1>
-  <p>مشروع اكتشاف يهدف إلى تقليل هدر الكهرباء الناتج عن أجهزة تبقى متصلة وهي في وضع الاستعداد. الصفحة التفاعلية تعرض المشكلة، ثم حلاً أولياً بالشريحة، ثم البرنامج الذكي.</p>
-  <ol>
-    <li>المرحلة الأولى: المشكلة، وتراكم الهدر على التلفاز المغلق المتصل.</li>
-    <li>المرحلة الثانية: إضافة الشريحة إلى الفيشة وقطع الكهرباء بعد دقيقة.</li>
-    <li>المرحلة الثالثة: البرنامج الذكي الذي يتعلم ساعات الفصل.</li>
-    <li>المرحلة الرابعة: الألوان والتنبيه وعداد التوفير.</li>
-  </ol>
-  <a class="btn" href="https://claude.ai/artifact/Q8Ex7ZYKmyHfNFHsYxvPMg">فتح الصفحة التفاعلية</a>
-  <p class="note">ملاحظة: الرابط يعمل لمن تمت مشاركة الصفحة معه من حساب المعلمة.</p>
+<div class="wrap">
+
+  <div class="card">
+    <h1>مقبس AuraPlug الذكي</h1>
+    <p class="sub" id="verDesc"></p>
+    <div class="tabs">
+      <button class="tab" data-v="1">المرحلة 1: المشكلة</button>
+      <button class="tab" data-v="2">المرحلة 2: الشريحة</button>
+      <button class="tab" data-v="3">المرحلة 3: البرنامج الذكي</button>
+      <button class="tab" data-v="4">المرحلة 4: الألوان والتنبيه</button>
+    </div>
+    <p class="note" id="lockNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>المشهد: تلفاز متصل بالكهرباء</h2>
+    <div class="scene">
+      <div class="plate">
+        <div class="hole h1"></div>
+        <div class="hole h2"></div>
+        <div class="slot hidden" id="slot"></div>
+        <div class="chip hidden" id="chip">0 W</div>
+        <div class="led hidden" id="led"></div>
+      </div>
+      <div class="chipPart hidden" id="chipPart">شريحة AuraPlug</div>
+      <div class="cable" id="cable"></div>
+      <div class="plug" id="plug" title="اضغطي للتشبيك أو الفصل">
+        <div class="prong p1"></div>
+        <div class="prong p2"></div>
+        <div class="body"></div>
+      </div>
+      <div class="tv">
+        <div class="tvbody"><div class="screen" id="screen"></div></div>
+        <div class="stand"></div>
+        <div class="tvlabel" id="tvLabel">التلفاز</div>
+      </div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="banner" id="banner"></div>
+    <div class="controls">
+      <button id="plugBtn">شبكي التلفاز</button>
+      <button id="chipBtn" class="hidden">أضيفي الشريحة إلى الفيشة</button>
+      <button class="secondary" id="resetBtn">إعادة ضبط العدادات</button>
+    </div>
+    <div class="row">
+      <label><input type="radio" name="tv" value="on"> التلفاز يعمل</label>
+      <label><input type="radio" name="tv" value="standby" checked> التلفاز مغلق وما زال متصلاً</label>
+    </div>
+    <div class="row">
+      <span class="note" style="margin:auto 0">سرعة الوقت:</span>
+      <label><input type="radio" name="speed" value="1"> الوقت الحقيقي</label>
+      <label><input type="radio" name="speed" value="60"> كل ثانية = دقيقة</label>
+      <label><input type="radio" name="speed" value="3600"> كل ثانية = ساعة</label>
+      <span class="note" id="clockShow" style="margin:auto 0"></span>
+    </div>
+    <p class="note">سرعة الوقت تعني: كم من وقت التلفاز يمر داخل الصفحة مقابل كل ثانية حقيقية. "كل ثانية = ساعة" يعني أن كل ثانية تمثل ساعة كاملة. التلفاز المغلق بالريموت ما زال يسحب كهرباء بسيطة في وضع الاستعداد، وهذا هو الهدر. قيمة الاستعداد ٣.٥ واط، ومصدرها دراسة أسترالية. أما التلفاز الذي يعمل فقيمته ١٠٠ واط تقديرياً.</p>
+  </div>
+
+  <div class="card" id="countCard">
+    <h2>عدد الأجهزة المشابهة في البيت</h2>
+    <div class="slider-row">
+      <span>عدد التلفزيونات: <strong id="countLbl">1</strong></span>
+      <input type="range" id="countRange" min="1" max="10" step="1" value="1">
+    </div>
+    <p class="note">الرقم يضاعف الأرقام المعروضة، لتشوفي أن جهازاً واحداً يهدر مبلغاً صغيراً، لكن البيت فيه أجهزة كثيرة.</p>
+  </div>
+
+  <div class="card" id="monthCard">
+    <h2>الفاتورة تتراكم خلال شهر</h2>
+    <div class="bars" id="monthBars"></div>
+    <p class="note" id="monthNote"></p>
+  </div>
+
+  <div class="card hidden" id="priceCard">
+    <h2>سعر الكيلوواط ساعة</h2>
+    <div class="row">
+      <label><input type="radio" name="price" value="0.18" checked> ١٨ هللة (الآن)</label>
+      <label><input type="radio" name="price" value="0.21"> ٢١ هللة (من ١ يناير ٢٠٢٧)</label>
+    </div>
+  </div>
+
+  <div class="card hidden" id="clockCard">
+    <h2>الساعة (محاكاة)</h2>
+    <div class="slider-row">
+      <span>الساعة الآن: <strong id="hourLbl">20:00</strong></span>
+      <input type="range" id="hourRange" min="0" max="23" step="1" value="20">
+    </div>
+  </div>
+
+  <div class="card hidden" id="flowCard">
+    <h2>خطوات البرنامج</h2>
+    <div class="flow">
+      <div class="node" id="n1">قراءة الاستهلاك</div><div class="arrow">←</div>
+      <div class="node" id="n2">هل التلفاز مغلق ومتصل؟</div><div class="arrow">←</div>
+      <div class="node" id="n3">هل هذه ساعة اعتدتِ فيها الفصل؟</div><div class="arrow">←</div>
+      <div class="node" id="n4">انتظار الوقت المحدد</div><div class="arrow">←</div>
+      <div class="node" id="n5">قطع الكهرباء</div>
+    </div>
+    <p class="note" id="flowNote"></p>
+    <h2 style="margin-top:12px">سجل القرارات</h2>
+    <ul class="log" id="decisions"></ul>
+  </div>
+
+  <div class="card hidden" id="learnCard">
+    <h2>ما تعلّمه البرنامج</h2>
+    <p class="note" style="margin:0">كل مرة تفصلين التلفاز يدوياً يسجل البرنامج الساعة. إذا تكررت الساعة مرتين أو أكثر، يقطع بعد ١٠ ثوانٍ فقط في تلك الساعة، وإلا ينتظر دقيقة.</p>
+    <div class="bars2" id="bars"></div>
+    <div class="labels24" id="barLabels"></div>
+  </div>
+
+  <div class="card hidden" id="cmpCard">
+    <h2>مقارنة الهدر الشهري</h2>
+    <table>
+      <thead><tr><th>الحل</th><th>الهدر (ك.و.س)</th><th>الفاتورة (هللة)</th></tr></thead>
+      <tbody id="cmpBody"></tbody>
+    </table>
+    <p class="note" id="cmpNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>الأرقام</h2>
+    <div class="stats">
+      <div class="stat"><div class="val" id="wasteVal">0.00</div><div class="lbl">هدر الاستعداد (واط·ساعة)</div></div>
+      <div class="stat"><div class="val" id="consumedVal">0.00</div><div class="lbl">استهلاك التشغيل (واط·ساعة)</div></div>
+      <div class="stat"><div class="val" id="countdownVal">--</div><div class="lbl">ثواني قبل القطع</div></div>
+      <div class="stat"><div class="val" id="cutVal">0</div><div class="lbl">قطع تلقائي</div></div>
+    </div>
+    <div class="stats hidden" id="savedStat" style="margin-top:10px;grid-template-columns:1fr">
+      <div class="stat"><div class="val" id="savedVal">0</div><div class="lbl">هدر متجنب (واط·ساعة)</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>سجل الأحداث</h2>
+    <ul class="log" id="log"></ul>
+  </div>
+
 </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const UNLOCKED = 1;          // تغيّر المعلمة هذا الرقم كل أسبوع لفتح المرحلة التالية
+  const ON_W = 100;            // تقدير لتلفاز يعمل
+  const STANDBY_W = 3.5;       // وضع الاستعداد
+  const PRE_RED = 3;
+  const VERS = {
+    1: "المرحلة الأولى: المشكلة. التلفاز مغلق بالريموت لكنه متصل بالكهرباء، فيستمر الهدر دون أن ينتبه أحد.",
+    2: "المرحلة الثانية: تُضاف شريحة إلى الفيشة. تقرأ استهلاك التلفاز، وإذا بقي مغلقاً ومتصلاً تقطع الكهرباء بعد دقيقة.",
+    3: "المرحلة الثالثة: البرنامج الذكي. يتعلم الساعات التي تفصلين فيها التلفاز، ويقطع أسرع في الساعات المعتادة.",
+    4: "المرحلة الرابعة: الألوان والتنبيه. الأخضر للتشغيل، والأحمر للهدر، مع تنبيه قبل القطع وعداد للتوفير."
+  };
+
+  const S = {
+    version: 1, plugged: false, tv: "standby", stage: "idle",
+    preLeft: 0, countdown: 0, note: "", showCut: false,
+    wasteWh: 0, consumedWh: 0, cuts: 0, savedWh: 0,
+    hour: 20, hourAcc: 0, speed: 3600, count: 1, price: 0.18,
+    learned: Array(24).fill(0), chipAdded: false, chipMoving: false
+  };
+
+  function log(t) {
+    const li = document.createElement("li");
+    li.textContent = "الساعة " + S.hour + ":00 - " + t;
+    $("log").prepend(li);
+  }
+  function decide(t) {
+    const li = document.createElement("li");
+    li.textContent = t;
+    $("decisions").prepend(li);
+  }
+
+  function waitSeconds() {
+    return (S.version >= 3 && S.learned[S.hour] >= 2) ? 10 : 60;
+  }
+
+  function silentUnplug() {
+    S.plugged = false; S.stage = "idle"; S.countdown = 0;
+  }
+
+  function plugIn() {
+    if (S.plugged) return;
+    S.plugged = true;
+    S.note = "";
+    if (S.tv === "on") {
+      S.stage = "on";
+      log("شُبّك التلفاز وهو يعمل");
+      if (S.version >= 3) decide("التلفاز يعمل، والبرنامج يقرأ فقط ولا يقطع");
+    } else {
+      S.stage = "standby";
+      log("شُبّك التلفاز وهو مغلق لكنه متصل");
+      if (S.version >= 3 || (S.version === 2 && S.chipAdded)) {
+        S.stage = "waiting";
+        S.preLeft = PRE_RED;
+      }
+    }
+    render();
+  }
+
+  function plugOut() {
+    if (!S.plugged) return;
+    silentUnplug();
+    S.learned[S.hour]++;
+    S.note = "فصلتِ التلفاز يدوياً.";
+    log("فُصل التلفاز يدوياً، سُجلت الساعة " + S.hour + ":00 للتعلم");
+    decide("فصلتِ التلفاز يدوياً في الساعة " + S.hour + ":00، فسجّل البرنامج هذه الساعة للتعلم");
+    render();
+  }
+
+  function togglePlug() {
+    if (S.plugged) plugOut(); else plugIn();
+    render();
+  }
+
+  function startCounting() {
+    const w = waitSeconds();
+    S.stage = "counting";
+    S.countdown = w;
+    log("البرنامج يقطع بعد " + w + " ثانية");
+    if (S.version >= 2) {
+      decide("الساعة " + S.hour + ":00: التلفاز مغلق ومتصل. " +
+        (S.learned[S.hour] >= 2 ? "هذه ساعة اعتدتِ فيها الفصل" : "هذه ساعة لم تعتادي فيها الفصل") +
+        "، فانتظر " + w + " ثانية ثم أقطع");
+    }
+  }
+
+  function autoCut() {
+    silentUnplug();
+    S.cuts++;
+    S.savedWh += STANDBY_W * 8;
+    S.note = "قطع المقبس الكهرباء تلقائياً وانفصل الفيش.";
+    S.showCut = true;
+    setTimeout(() => { S.showCut = false; render(); }, 2500);
+    log("قطع المقبس الكهرباء تلقائياً");
+    decide("انتهت المدة، قطعت الكهرباء عن التلفاز");
+    render();
+  }
+
+  function addChip() {
+    if (S.chipMoving || S.chipAdded) return;
+    S.chipMoving = true;
+    $("chipPart").classList.add("in");
+    log("تُضاف الشريحة إلى الفيشة");
+    render();
+    setTimeout(() => {
+      if (S.version !== 2) { S.chipMoving = false; return; }
+      S.chipAdded = true;
+      S.chipMoving = false;
+      if (S.plugged && S.tv === "standby" && S.stage === "standby") { S.stage = "waiting"; S.preLeft = PRE_RED; }
+      log("اتصلت الشريحة بالفيشة وبدأت القراءة");
+      render();
+    }, 900);
+  }
+
+  function tick() {
+    const step = S.speed;
+    S.hourAcc += step;
+    while (S.hourAcc >= 3600) { S.hourAcc -= 3600; S.hour = (S.hour + 1) % 24; }
+    if (!S.plugged) { render(); return; }
+    if (S.tv === "on") S.consumedWh += ON_W * step / 3600;
+    else S.wasteWh += STANDBY_W * step / 3600;
+    if (S.stage === "waiting") {
+      S.preLeft -= step;
+      if (S.preLeft <= 0) startCounting();
+    } else if (S.stage === "counting") {
+      S.countdown -= step;
+      if (S.countdown <= 0) { autoCut(); return; }
+    }
+    render();
+  }
+
+  function setVersion(n) {
+    if (n > UNLOCKED) return;
+    silentUnplug();
+    S.version = n;
+    S.speed = n === 1 ? 3600 : 1;
+    S.hourAcc = 0;
+    S.chipAdded = false;
+    S.chipMoving = false;
+    S.note = "";
+    $("chipPart").classList.remove("in");
+    log("انتقلتِ إلى المرحلة " + n);
+    render();
+  }
+
+  function renderFlow() {
+    const lit = new Set();
+    if (S.plugged) {
+      lit.add("n1");
+      if (S.stage === "waiting" || S.stage === "counting") lit.add("n2");
+      if (S.stage === "counting") { lit.add("n3"); lit.add("n4"); }
+    }
+    if (S.showCut) lit.add("n5");
+    ["n1", "n2", "n3", "n4", "n5"].forEach(id => $(id).classList.toggle("lit", lit.has(id)));
+    let note = "البرنامج ينتظر أن يُشبك التلفاز.";
+    if (S.plugged && S.stage === "on") note = "التلفاز يعمل، فالبرنامج يقرأ فقط.";
+    else if (S.plugged && S.stage === "waiting") note = "التلفاز مغلق ومتصل، والبرنامج يتحقق من الساعة.";
+    else if (S.plugged && S.stage === "counting") note = "البرنامج يعد الثواني قبل القطع.";
+    $("flowNote").textContent = note;
+  }
+
+  function renderLearn() {
+    const bars = $("bars"), labels = $("barLabels");
+    if (!bars.children.length) {
+      for (let h = 0; h < 24; h++) {
+        const b = document.createElement("div"); b.className = "bar2"; bars.appendChild(b);
+        const l = document.createElement("div"); l.textContent = h; labels.appendChild(l);
+      }
+    }
+    const max = Math.max(1, ...S.learned);
+    Array.from(bars.children).forEach((b, h) => {
+      const c = S.learned[h];
+      b.style.height = (c / max * 100) + "%";
+      b.classList.toggle("fast", c >= 2);
+      b.title = "الساعة " + h + ":00 - فصلتِ " + c + " مرة";
+    });
+  }
+
+  function renderMonth() {
+    const box = $("monthBars");
+    if (!box.children.length) {
+      for (let d = 1; d <= 30; d++) {
+        const b = document.createElement("div"); b.className = "bar"; box.appendChild(b);
+      }
+    }
+    const kwhPerDay = S.count * STANDBY_W * 24 / 1000;
+    const costAt = d => kwhPerDay * d * S.price * 100;      // بالهللة
+    const max = costAt(30);
+    Array.from(box.children).forEach((b, i) => {
+      b.style.height = (costAt(i + 1) / max * 100) + "%";
+    });
+    $("monthNote").textContent = "بعد ٣٠ يوماً: " + costAt(30).toFixed(1) + " هللة (" + (costAt(30) / 100).toFixed(2) + " ريال) على الهدر وحده، وفق السعر المختار.";
+  }
+
+  function renderCompare() {
+    const monthHours = 30;
+    const rows = [];
+    const none = S.count * STANDBY_W * 24 * monthHours;           // واط·ساعة
+    rows.push({ name: "بدون حل", v: 1, wh: none });
+    rows.push({ name: "مع الشريحة", v: 2, wh: S.count * STANDBY_W * (60 / 3600) * monthHours });
+    rows.push({ name: "مع البرنامج الذكي", v: 3, wh: S.count * STANDBY_W * (10 / 3600) * monthHours });
+    const body = $("cmpBody");
+    body.innerHTML = "";
+    rows.filter(r => r.v <= S.version).forEach(r => {
+      const kwh = r.wh / 1000;
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + r.name + "</td><td>" + kwh.toFixed(3) + "</td><td>" + (kwh * S.price * 100).toFixed(2) + "</td>";
+      body.appendChild(tr);
+    });
+    $("cmpNote").textContent = "الافتراض: تُطفئين التلفاز مرة يومياً ويبقى متصلاً. مع الشريحة تُقطع الكهرباء بعد دقيقة، ومع البرنامج بعد ١٠ ثوانٍ في الساعات المعتادة. الأرقام تقديرية لجهاز واحد مضروباً في عدد الأجهزة المختار.";
+  }
+
+  function render() {
+    const v = S.version;
+
+    $("plug").classList.toggle("in", S.plugged);
+    $("plugBtn").textContent = S.plugged ? "افصلي التلفاز" : "شبكي التلفاز";
+
+    const cable = $("cable");
+    if (S.plugged) {
+      cable.style.left = "calc(6% + 89px)";
+      cable.style.width = "max(0px, calc(60% - 89px))";
+    } else {
+      cable.style.left = "calc(40% + 64px)";
+      cable.style.width = "max(0px, calc(26% - 64px))";
+    }
+
+    const chip = $("chip");
+    chip.classList.toggle("hidden", !(v >= 3 || (v === 2 && S.chipAdded)));
+    chip.classList.toggle("prog", v >= 3);
+    const reading = !S.plugged ? 0 : (S.tv === "on" ? ON_W : STANDBY_W);
+    chip.textContent = (v >= 3 ? "برنامج " : "") + reading + " W";
+    $("slot").classList.toggle("hidden", !(v === 2 && !S.chipAdded));
+    $("chipPart").classList.toggle("hidden", !(v === 2 && !S.chipAdded));
+    $("chipBtn").classList.toggle("hidden", !(v === 2 && !S.chipAdded && !S.chipMoving));
+
+    const led = $("led");
+    led.classList.toggle("hidden", v < 4);
+    let color = "";
+    let blink = false;
+    if (S.plugged) {
+      if (S.stage === "counting") { color = "red"; blink = true; }
+      else if (S.stage === "standby" || S.stage === "waiting") color = "red";
+      else color = "green";
+    }
+    led.className = "led" + (color ? " " + color : "") + (blink ? " blink" : "");
+
+    const screenOn = S.plugged && S.tv === "on";
+    $("screen").classList.toggle("on", screenOn);
+    $("tvLabel").textContent = screenOn ? "التلفاز يعمل" : (S.plugged ? "مغلق، لكنه متصل بالكهرباء" : "التلفاز مفصول");
+
+    let msg;
+    if (!S.plugged) msg = S.note || "التلفاز مفصول عن المقبس.";
+    else if (S.stage === "on") msg = "التلفاز يعمل، والكهرباء تذهب للتشغيل وليس للهدر.";
+    else if (S.stage === "standby") msg = "التلفاز مغلق وما زال متصلاً، والمقبس يواصل الهدر.";
+    else if (S.stage === "waiting") msg = "التلفاز مغلق ومتصل، والبرنامج سيبدأ العد بعد لحظات.";
+    else msg = "البرنامج يعد الثواني قبل القطع. افصلي التلفاز إن أردتِ.";
+    $("msg").textContent = msg;
+
+    const banner = $("banner");
+    if (v === 4 && S.stage === "counting") {
+      banner.style.display = "block";
+      banner.textContent = "تنبيه: سيقطع المقبس الكهرباء خلال " + S.countdown + " ثانية.";
+    } else banner.style.display = "none";
+
+    document.querySelectorAll("button.tab").forEach(b => {
+      const n = Number(b.dataset.v);
+      b.classList.toggle("active", n === v);
+      b.classList.toggle("locked", n > UNLOCKED);
+      b.disabled = n > UNLOCKED;
+    });
+    $("lockNote").textContent = UNLOCKED < 4 ? "المراحل المقفلة تُفتح تباعاً مع المعلمة، كل أسبوع مرحلة." : "";
+    $("verDesc").textContent = VERS[v];
+
+    $("countLbl").textContent = S.count;
+    document.querySelectorAll('input[name="tv"]').forEach(r => { r.checked = r.value === S.tv; });
+    document.querySelectorAll('input[name="speed"]').forEach(r => { r.checked = Number(r.value) === S.speed; });
+    document.querySelectorAll('input[name="price"]').forEach(r => { r.checked = Number(r.value) === S.price; });
+
+    $("clockShow").textContent = "الساعة " + String(S.hour).padStart(2, "0") + ":00";
+    $("hourLbl").textContent = String(S.hour).padStart(2, "0") + ":00";
+
+    $("countdownVal").textContent = S.stage === "counting" ? S.countdown : "--";
+    $("wasteVal").textContent = (S.wasteWh * S.count).toFixed(2);
+    $("consumedVal").textContent = (S.consumedWh * S.count).toFixed(2);
+    $("cutVal").textContent = S.cuts;
+    $("savedVal").textContent = (S.savedWh * S.count).toFixed(0);
+    $("savedStat").classList.toggle("hidden", v < 4);
+
+    $("monthCard").classList.toggle("hidden", v !== 1);
+    $("priceCard").classList.toggle("hidden", v < 3);
+    $("clockCard").classList.toggle("hidden", v < 3);
+    $("flowCard").classList.toggle("hidden", v < 3);
+    $("learnCard").classList.toggle("hidden", v < 3);
+    $("cmpCard").classList.toggle("hidden", v < 2);
+
+    if (v === 1) renderMonth();
+    if (v >= 2) renderCompare();
+    if (v >= 3) { renderLearn(); renderFlow(); }
+  }
+
+  $("plug").addEventListener("click", () => togglePlug());
+  $("plugBtn").addEventListener("click", () => togglePlug());
+  $("chipBtn").addEventListener("click", addChip);
+  $("resetBtn").addEventListener("click", () => {
+    silentUnplug();
+    S.wasteWh = 0; S.consumedWh = 0; S.cuts = 0; S.savedWh = 0; S.note = "";
+    log("أُعيد ضبط العدادات");
+    render();
+  });
+  document.querySelectorAll("button.tab").forEach(b => b.addEventListener("click", () => setVersion(Number(b.dataset.v))));
+  document.querySelectorAll('input[name="tv"]').forEach(r => {
+    r.addEventListener("change", () => {
+      S.tv = r.value;
+      if (S.plugged) { silentUnplug(); log("تغيّرت حالة التلفاز"); plugIn(); }
+      render();
+    });
+  });
+  document.querySelectorAll('input[name="speed"]').forEach(r => r.addEventListener("change", () => { S.speed = Number(r.value); render(); }));
+  document.querySelectorAll('input[name="price"]').forEach(r => r.addEventListener("change", () => { S.price = Number(r.value); render(); }));
+  $("countRange").addEventListener("input", e => { S.count = Number(e.target.value); render(); });
+  $("hourRange").addEventListener("input", e => { S.hour = Number(e.target.value); render(); });
+
+  render();
+  setInterval(tick, 1000);
+</script>
 </body>
 </html>
