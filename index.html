@@ -21,9 +21,8 @@
 
   .wrap { position:relative; max-width:760px; margin:0 auto; display:grid; gap:18px; }
   .hero { text-align:center; padding:26px 16px 10px; }
-  .atom { width:110px; height:110px; margin:0 auto 10px; display:block; }
-  .atom .orbit { transform-origin:55px 55px; animation: spin 9s linear infinite; }
-  .atom .orbit.b { animation-duration: 13s; animation-direction: reverse; }
+  .hero-icon { width:110px; height:110px; margin:0 auto 10px; display:block; }
+  .rays { animation: twinkle 2.4s ease-in-out infinite; transform-origin:55px 50px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   h1 { margin:0; font-size:2rem; background:linear-gradient(90deg, var(--teal), var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .lead { margin:8px 0 0; color:var(--muted); line-height:1.8; }
@@ -54,15 +53,21 @@
   <div class="toplogos"><div class="logo"><img src="assets/school-logo.jpg" alt="شعار متوسطة السيل الصغير"></div><div class="logo"><img src="assets/vision2030.jpg" alt="شعار رؤية 2030 وزارة التعليم"></div></div>
 
   <div class="hero">
-    <svg class="atom" viewBox="0 0 110 110" aria-hidden="true">
-      <circle cx="55" cy="55" r="9" fill="#facc15"/>
-      <g class="orbit" fill="none" stroke="#22d3ee" stroke-width="2.5">
-        <ellipse cx="55" cy="55" rx="48" ry="18"/>
-        <circle cx="103" cy="55" r="5" fill="#22d3ee" stroke="none"/>
+    <svg class="hero-icon" viewBox="0 0 110 110" aria-hidden="true">
+      <g class="rays" stroke="#facc15" stroke-width="3" stroke-linecap="round">
+        <line x1="55" y1="4" x2="55" y2="14"/>
+        <line x1="22" y1="18" x2="29" y2="25"/>
+        <line x1="88" y1="18" x2="81" y2="25"/>
+        <line x1="8" y1="50" x2="16" y2="50"/>
+        <line x1="102" y1="50" x2="94" y2="50"/>
       </g>
-      <g class="orbit b" fill="none" stroke="#a78bfa" stroke-width="2.5" transform="rotate(60 55 55)">
-        <ellipse cx="55" cy="55" rx="48" ry="18"/>
-        <circle cx="103" cy="55" r="5" fill="#a78bfa" stroke="none"/>
+      <path d="M55 14a32 32 0 0 0-19 57v6h38v-6a32 32 0 0 0-19-57z" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="40" y="81" width="30" height="6" rx="2" fill="#22d3ee"/>
+      <rect x="44" y="89" width="22" height="5" rx="2" fill="#22d3ee"/>
+      <g fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round">
+        <path d="M46 40c-6-2-8 6-3 9-6 3-2 11 3 9 0 6 8 8 10 3"/>
+        <path d="M64 40c6-2 8 6 3 9 6 3 2 11-3 9 0 6-8 8-10 3"/>
+        <path d="M55 36v26"/>
       </g>
     </svg>
     <h1>كنز المواهب</h1>
