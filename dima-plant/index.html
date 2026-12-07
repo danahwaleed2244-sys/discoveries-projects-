@@ -277,37 +277,53 @@
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showStage(+b.dataset.s)));
 
   /* ---------- المرحلة 1 ---------- */
+  // نبتة مورقة: ساق رئيسية وفروع، وأوراق على كل فرع. scale: 0.5 صغيرة، 0.8 تنمو، 1 ناضجة
   function leafPath(x, y, ang, len, w, color) {
     const d = `M0 0 C ${w} ${-len * 0.25}, ${w} ${-len * 0.75}, 0 ${-len} C ${-w} ${-len * 0.75}, ${-w} ${-len * 0.25}, 0 0 Z`;
-    return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="${d}" fill="${color}"/><path d="M0 -4 L0 ${-len * 0.8}" stroke="rgba(255,255,255,.35)" stroke-width="1.6" fill="none"/></g>`;
+    return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="${d}" fill="${color}"/><path d="M0 -3 L0 ${-len * 0.8}" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/></g>`;
   }
-  // scale: 0.5 نبتة صغيرة، 0.8 تنمو، 1 ناضجة
   function plantSVG(kind, scale = 1) {
-    const cfg = {
-      ok:  { angles: [-70, 70, -42, 42, -18, 18], colors: ["#22c55e", "#16a34a", "#4ade80", "#34d399", "#22c55e", "#4ade80"], len: 60, w: 15 },
-      dry: { angles: [-115, 115, -100, 100, -125, 125], colors: ["#a3a34a", "#b45309", "#ca8a04", "#a3a34a", "#b45309", "#ca8a04"], len: 50, w: 12 },
-      wet: { angles: [-55, 55, -30, 30], colors: ["#a3e635", "#bef264", "#84cc16", "#a3e635"], len: 54, w: 13 }
+    const pal = {
+      ok:  ["#15803d", "#16a34a", "#22c55e", "#4ade80", "#16a34a", "#22c55e"],
+      dry: ["#a16207", "#ca8a04", "#854d0e", "#a3a34a", "#ca8a04", "#854d0e"],
+      wet: ["#84cc16", "#a3e635", "#65a30d", "#bef264", "#84cc16", "#a3e635"]
     }[kind];
+    const stemColor = kind === "dry" ? "#854d0e" : "#15803d";
     const soil = kind === "wet" ? "#3b2a1f" : "#7c4a2d";
-    const count = scale < 0.6 ? 2 : scale < 0.9 ? 4 : cfg.angles.length;
-    const base = 146;
-    const top = base - 100 * scale;
+    const count = scale < 0.6 ? 4 : scale < 0.9 ? 7 : 11;
+    // نقاط تعليق الأوراق على الفروع (تصميم بوحدات الرسم الأصلية)
+    const pts = [
+      [180, 134, -72], [180, 134, 72], [180, 116, -50], [180, 116, 50],
+      [132, 70, -95], [132, 70, -35], [228, 62, 95], [228, 62, 35],
+      [146, 76, -60], [180, 46, -20], [180, 46, 20]
+    ];
+    const droop = kind === "dry" ? 40 : 0;
+    const leafCount = kind === "wet" ? Math.max(3, Math.round(count * 0.7)) : count;
     let leaves = "";
-    for (let i = 0; i < count; i++) {
-      const y = base - (30 + i * 13) * scale;
-      leaves += leafPath(180, y, cfg.angles[i], cfg.len * scale, cfg.w * scale, cfg.colors[i]);
+    for (let i = 0; i < leafCount; i++) {
+      const [x, y, a] = pts[i];
+      const ang = a + Math.sign(a) * droop;
+      const color = pal[i % pal.length];
+      leaves += `<path d="M${x} ${y} L${x + Math.sin(ang * Math.PI / 180) * 8} ${y - Math.cos(ang * Math.PI / 180) * 8}" stroke="${stemColor}" stroke-width="2" fill="none"/>`;
+      leaves += leafPath(x + Math.sin(ang * Math.PI / 180) * 8, y - Math.cos(ang * Math.PI / 180) * 8, ang, 44, 14, color);
     }
+    const branches = `
+      <path d="M180 146 L180 46" stroke="${stemColor}" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M180 110 Q 150 96 132 70" stroke="${stemColor}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M180 96 Q 210 80 228 62" stroke="${stemColor}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M180 128 Q 160 110 146 76" stroke="${stemColor}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
     const drops = kind === "wet"
-      ? '<circle cx="104" cy="62" r="5" fill="#38bdf8"/><circle cx="256" cy="54" r="5" fill="#38bdf8"/><circle cx="170" cy="26" r="4" fill="#38bdf8"/>'
+      ? '<circle cx="96" cy="60" r="5" fill="#38bdf8"/><circle cx="262" cy="50" r="5" fill="#38bdf8"/><circle cx="170" cy="18" r="4" fill="#38bdf8"/>'
       : "";
-    const bud = kind === "ok" && scale >= 0.9 ? `<circle cx="180" cy="${top}" r="6" fill="#86efac"/>` : "";
     return `<svg viewBox="0 0 360 240" class="pic" aria-hidden="true">
       <rect x="112" y="138" width="136" height="20" rx="7" fill="#e2e8f0"/>
       <path d="M120 158 H240 L226 228 H134 Z" fill="#cbd5e1"/>
       <path d="M180 204 l-8 -8 a4 4 0 0 1 8 -5 a4 4 0 0 1 8 5 z" fill="#f472b6"/>
-      <ellipse cx="180" cy="${base}" rx="62" ry="9" fill="${soil}"/>
-      <path d="M180 ${base} Q 166 ${base - 60 * scale} 180 ${top}" stroke="#16a34a" stroke-width="${4 + scale}" fill="none" stroke-linecap="round"/>
-      ${leaves}${bud}${drops}
+      <ellipse cx="180" cy="146" rx="62" ry="9" fill="${soil}"/>
+      <g transform="translate(180 146) scale(${scale}) translate(-180 -146)">
+        ${branches}${leaves}
+      </g>
+      ${drops}
     </svg>`;
   }
   const plantTexts = {
