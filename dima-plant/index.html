@@ -49,6 +49,9 @@
   .wire { opacity:0; transition:opacity .6s .6s; }
   .wire.in { opacity:1; }
   .stage { display:grid; gap:12px; }
+  .growth { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+  .growth svg { max-width:200px; }
+  .growth p { margin:0; color:var(--muted); font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -90,6 +93,8 @@
     </div>
     <div id="plant1"></div>
     <p id="plant1Txt" class="note"></p>
+    <h2>كيف تنمو النبتة مع السقي المناسب؟</h2>
+    <div class="growth" id="growth"></div>
 
     <h2>اقتراحات لحل المشكلة</h2>
     <div class="ideas" id="ideas">
@@ -272,23 +277,37 @@
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showStage(+b.dataset.s)));
 
   /* ---------- المرحلة 1 ---------- */
-  function plantSVG(kind) {
-    const soil = kind === "wet" ? "#3b2a1f" : "#7c4a2d";
-    const sets = {
-      ok:  [[-45, "#34d399"], [45, "#34d399"], [-20, "#4ade80"], [20, "#4ade80"]],
-      dry: [[-110, "#a3a34a"], [110, "#a3a34a"], [-95, "#b45309"], [95, "#b45309"]],
-      wet: [[-30, "#84cc16"], [30, "#84cc16"]]
+  function leafPath(x, y, ang, len, w, color) {
+    const d = `M0 0 C ${w} ${-len * 0.25}, ${w} ${-len * 0.75}, 0 ${-len} C ${-w} ${-len * 0.75}, ${-w} ${-len * 0.25}, 0 0 Z`;
+    return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="${d}" fill="${color}"/><path d="M0 -4 L0 ${-len * 0.8}" stroke="rgba(255,255,255,.35)" stroke-width="1.6" fill="none"/></g>`;
+  }
+  // scale: 0.5 نبتة صغيرة، 0.8 تنمو، 1 ناضجة
+  function plantSVG(kind, scale = 1) {
+    const cfg = {
+      ok:  { angles: [-70, 70, -42, 42, -18, 18], colors: ["#22c55e", "#16a34a", "#4ade80", "#34d399", "#22c55e", "#4ade80"], len: 60, w: 15 },
+      dry: { angles: [-115, 115, -100, 100, -125, 125], colors: ["#a3a34a", "#b45309", "#ca8a04", "#a3a34a", "#b45309", "#ca8a04"], len: 50, w: 12 },
+      wet: { angles: [-55, 55, -30, 30], colors: ["#a3e635", "#bef264", "#84cc16", "#a3e635"], len: 54, w: 13 }
     }[kind];
-    const leaves = sets.map(([a, c], i) => {
-      const cy = 100 - i * 8;
-      return `<ellipse cx="180" cy="${cy}" rx="26" ry="11" fill="${c}" transform="rotate(${a} 180 ${cy})"/>`;
-    }).join("");
-    const drops = kind === "wet" ? '<circle cx="120" cy="50" r="5" fill="#38bdf8"/><circle cx="240" cy="40" r="5" fill="#38bdf8"/><circle cx="150" cy="20" r="4" fill="#38bdf8"/>' : "";
+    const soil = kind === "wet" ? "#3b2a1f" : "#7c4a2d";
+    const count = scale < 0.6 ? 2 : scale < 0.9 ? 4 : cfg.angles.length;
+    const base = 146;
+    const top = base - 100 * scale;
+    let leaves = "";
+    for (let i = 0; i < count; i++) {
+      const y = base - (30 + i * 13) * scale;
+      leaves += leafPath(180, y, cfg.angles[i], cfg.len * scale, cfg.w * scale, cfg.colors[i]);
+    }
+    const drops = kind === "wet"
+      ? '<circle cx="104" cy="62" r="5" fill="#38bdf8"/><circle cx="256" cy="54" r="5" fill="#38bdf8"/><circle cx="170" cy="26" r="4" fill="#38bdf8"/>'
+      : "";
+    const bud = kind === "ok" && scale >= 0.9 ? `<circle cx="180" cy="${top}" r="6" fill="#86efac"/>` : "";
     return `<svg viewBox="0 0 360 240" class="pic" aria-hidden="true">
-      <path d="M120 150 H240 L225 230 H135 Z" fill="#f1f5f9"/>
-      <ellipse cx="180" cy="150" rx="60" ry="10" fill="${soil}"/>
-      <line x1="180" y1="150" x2="180" y2="100" stroke="#22c55e" stroke-width="5"/>
-      ${leaves}${drops}
+      <rect x="112" y="138" width="136" height="20" rx="7" fill="#e2e8f0"/>
+      <path d="M120 158 H240 L226 228 H134 Z" fill="#cbd5e1"/>
+      <path d="M180 204 l-8 -8 a4 4 0 0 1 8 -5 a4 4 0 0 1 8 5 z" fill="#f472b6"/>
+      <ellipse cx="180" cy="${base}" rx="62" ry="9" fill="${soil}"/>
+      <path d="M180 ${base} Q 166 ${base - 60 * scale} 180 ${top}" stroke="#16a34a" stroke-width="${4 + scale}" fill="none" stroke-linecap="round"/>
+      ${leaves}${bud}${drops}
     </svg>`;
   }
   const plantTexts = {
@@ -477,6 +496,8 @@
   }
 
   // البوابة معطّلة مؤقتاً حتى تتأكد المعلمة من المراحل. لتفعيلها: استبدلي السطر التالي بـ setupGate();
+  $("growth").innerHTML = [[0.5, "نبتة صغيرة"], [0.8, "تنمو وتتفتح أوراقها"], [1, "ناضجة وبصحة جيدة"]]
+    .map(([sc, t]) => `<div>${plantSVG("ok", sc)}<p>${t}</p></div>`).join("");
   unlock();
 </script>
 </body>
