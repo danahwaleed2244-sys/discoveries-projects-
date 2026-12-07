@@ -93,10 +93,25 @@
   .stat .lbl { font-size:.78rem; color:var(--muted); }
   ul.log { font-size:.9rem; max-height:170px; overflow-y:auto; list-style:none; padding:0; margin:0; }
   ul.log li { padding:6px 0; border-bottom:1px solid var(--bg); }
+  .gatewrap { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .gate { max-width:420px; width:100%; }
+  .gaterow { display:grid; gap:8px; margin:12px 0; }
+  .gaterow input { padding:10px; border-radius:10px; border:1px solid var(--muted); font:inherit; background:var(--card); color:var(--text); }
+  #gateBtn { width:100%; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="gate" class="gatewrap"><div class="card gate">
+  <h2 id="gateTitle"></h2>
+  <div class="gaterow">
+    <input id="gateName" type="text" placeholder="اسم الطالبة">
+    <input id="gatePin" type="password" inputmode="numeric" placeholder="الرقم السري (٤ أرقام أو أكثر)">
+  </div>
+  <button id="gateBtn"></button>
+  <p class="note" id="gateMsg"></p>
+  <p class="note">الاسم والرقم السري يُحفظان في هذا المتصفح فقط. إذا غيّرتِ الجهاز أو المتصفح، تبدئين من جديد بالاسم والرقم.</p>
+</div></div>
+<div id="app" class="hidden"><div class="wrap">
 
   <div class="card">
     <h1>مقبس AuraPlug الذكي</h1>
@@ -233,10 +248,32 @@
     <ul class="log" id="log"></ul>
   </div>
 
-</div>
+</div></div>
 
 <script>
   const $ = id => document.getElementById(id);
+
+  function setupGate() {
+    let saved = null;
+    try { saved = localStorage.getItem("aura-plug-gate"); } catch (e) {}
+    const unlock = () => { $("gate").classList.add("hidden"); $("app").classList.remove("hidden"); };
+    $("gateTitle").textContent = saved ? "ادخلي باسمك ورقمك السري" : "أول مرة: اكتبي اسمك واختاري رقماً سرياً تتذكرينه";
+    $("gateBtn").textContent = saved ? "دخول" : "حفظ والدخول";
+    $("gateBtn").addEventListener("click", () => {
+      const name = $("gateName").value.trim();
+      const pin = $("gatePin").value.trim();
+      if (!name || pin.length < 4) { $("gateMsg").textContent = "اكتبي اسمك، ورقماً سرياً من ٤ أرقام على الأقل."; return; }
+      if (!saved) {
+        try { localStorage.setItem("aura-plug-gate", JSON.stringify({ name: name, pin: pin })); } catch (e) {}
+        unlock();
+        return;
+      }
+      let data = {};
+      try { data = JSON.parse(saved); } catch (e) {}
+      if (data.name === name && data.pin === pin) unlock();
+      else $("gateMsg").textContent = "الاسم أو الرقم السري غير صحيح.";
+    });
+  }
   const UNLOCKED = 4;          // تغيّر المعلمة هذا الرقم كل أسبوع لفتح المرحلة التالية
   const ON_W = 100;            // تقدير لتلفاز يعمل
   const STANDBY_W = 3.5;       // وضع الاستعداد
@@ -558,6 +595,7 @@
   $("countRange").addEventListener("input", e => { S.count = Number(e.target.value); render(); });
   $("hourRange").addEventListener("input", e => { S.hour = Number(e.target.value); render(); });
 
+  setupGate();
   render();
   setInterval(tick, 1000);
 </script>
