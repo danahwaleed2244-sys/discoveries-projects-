@@ -33,6 +33,8 @@
     backdrop-filter: blur(6px); transition: transform .2s, box-shadow .2s, border-color .2s; text-decoration:none; color:inherit; }
   a.project:hover { transform: translateY(-3px); box-shadow:0 10px 30px rgba(34,211,238,.25); border-color:var(--gold); }
   .project.soon { opacity:.5; border-style:dashed; }
+  .strip { display:flex; justify-content:center; gap:22px; margin:14px 0 4px; }
+  .strip svg { width:34px; height:34px; filter:drop-shadow(0 0 6px currentColor); }
   .icon { width:72px; height:72px; border-radius:18px; display:grid; place-items:center;
     background: linear-gradient(135deg, rgba(34,211,238,.25), rgba(250,204,21,.2)); }
   .icon svg { width:44px; height:44px; }
@@ -72,6 +74,12 @@
     </svg>
     <h1>كنز المواهب</h1>
     <p class="sub">برنامج إثرائي للمكتشفات</p>
+    <div class="strip" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round"><circle cx="24" cy="20" r="12"/><circle cx="24" cy="20" r="4"/><path d="M24 4v3M24 33v3M8 20h3M37 20h3"/><path d="M14 45c1.5-6 5-8 10-8s8.5 2 10 8"/></svg>
+      <svg viewBox="0 0 48 48" fill="none" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"><path d="M24 4c6 4 8 12 8 20l-4 6h-8l-4-6c0-8 2-16 8-20z"/><circle cx="24" cy="18" r="3"/><path d="M16 30l-5 6M32 30l5 6M24 36v6"/></svg>
+      <svg viewBox="0 0 48 48" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"><circle cx="21" cy="21" r="11"/><path d="M29 29l10 10M21 15v12M15 21h12"/></svg>
+      <svg viewBox="0 0 48 48" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"><path d="M18 36h12M19 32c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9z"/><path d="M24 6v4M10 14l3 3M38 14l-3 3"/></svg>
+    </div>
     <p class="lead">أفكار طالباتنا تتحول من ورقة إلى تجربة تفاعلية.<br>اختاري مشروعك، وابدئي من المرحلة الأولى.</p>
   </div>
 
@@ -93,8 +101,10 @@
   <div class="project soon">
     <div class="icon">
       <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round">
-        <circle cx="24" cy="24" r="6"/>
-        <path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/>
+        <circle cx="24" cy="20" r="12"/>
+        <circle cx="24" cy="20" r="4"/>
+        <path d="M24 4v3M24 33v3M8 20h3M37 20h3M13 9l2 2M35 9l-2 2"/>
+        <path d="M14 45c1.5-6 5-8 10-8s8.5 2 10 8"/>
       </svg>
     </div>
     <div>
@@ -106,8 +116,9 @@
   <div class="project soon">
     <div class="icon">
       <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round">
-        <rect x="8" y="10" width="32" height="22" rx="3"/>
-        <path d="M18 40h12M24 32v8M14 20h4l2-4 3 8 2-4h5"/>
+        <circle cx="21" cy="21" r="11"/>
+        <path d="M29 29l10 10M21 15v12M15 21h12"/>
+        <path d="M39 6v6M36 9h6"/>
       </svg>
     </div>
     <div>
