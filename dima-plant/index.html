@@ -123,19 +123,25 @@
       <div class="part">أسلاك توصيل</div>
       <div class="part">لوحة تجارب</div>
     </div>
-    <svg class="pic" viewBox="0 0 360 240" aria-label="الحساس في الأصيص متصل بالأردوينو">
-      <path d="M90 150 H270 L255 230 H105 Z" fill="#f1f5f9"/>
-      <ellipse cx="180" cy="150" rx="90" ry="14" fill="#7c4a2d"/>
-      <line x1="180" y1="150" x2="180" y2="112" stroke="#22c55e" stroke-width="5"/>
-      <ellipse cx="180" cy="104" rx="22" ry="10" fill="#34d399"/>
-      <rect x="230" y="120" width="110" height="70" rx="8" fill="#1d4ed8"/>
-      <text x="285" y="160" text-anchor="middle" fill="#fff" font-size="13" font-family="system-ui">Arduino UNO</text>
-      <path class="wire" id="wire1" d="M166 62 C 190 20, 240 40, 240 120" stroke="#facc15" stroke-width="3" fill="none"/>
-      <path class="wire" id="wire2" d="M176 62 C 205 10, 260 30, 262 120" stroke="#f87171" stroke-width="3" fill="none"/>
+    <svg class="pic" viewBox="0 0 420 260" aria-label="النبتة والحساس متصلان بالأردوينو">
+      <g id="plantS2" transform="translate(40 20)"></g>
+      <path class="wire" id="wire1" d="M183 60 C 190 0, 350 0, 344 168" stroke="#ef4444" stroke-width="3" fill="none"/>
+      <path class="wire" id="wire2" d="M191 60 C 196 20, 326 16, 326 168" stroke="#facc15" stroke-width="3" fill="none"/>
+      <path class="wire" id="wire3" d="M199 60 C 204 40, 362 30, 362 168" stroke="#e2e8f0" stroke-width="3" fill="none"/>
+      <rect x="300" y="168" width="110" height="78" rx="10" fill="#1e5aa8" stroke="#0f3d7a" stroke-width="2"/>
+      <rect x="312" y="172" width="98" height="8" rx="2" fill="#111827"/>
+      <circle cx="326" cy="176" r="3" fill="#facc15"/>
+      <circle cx="344" cy="176" r="3" fill="#f87171"/>
+      <circle cx="362" cy="176" r="3" fill="#e2e8f0"/>
+      <text x="326" y="166" text-anchor="middle" font-size="10" fill="#facc15" font-family="system-ui">A0</text>
+      <text x="344" y="166" text-anchor="middle" font-size="10" fill="#fca5a5" font-family="system-ui">5V</text>
+      <text x="362" y="166" text-anchor="middle" font-size="10" fill="#e2e8f0" font-family="system-ui">GND</text>
+      <rect x="330" y="200" width="30" height="24" rx="2" fill="#111827"/>
+      <text x="355" y="236" text-anchor="middle" fill="#fff" font-size="13" font-family="system-ui">Arduino UNO</text>
       <g id="sensorG">
-        <rect x="158" y="60" width="28" height="22" rx="4" fill="#38bdf8"/>
-        <rect x="162" y="80" width="4" height="50" fill="#cbd5e1"/>
-        <rect x="174" y="80" width="4" height="50" fill="#cbd5e1"/>
+        <rect x="176" y="60" width="30" height="26" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+        <rect x="181" y="86" width="5" height="72" fill="#cbd5e1"/>
+        <rect x="196" y="86" width="5" height="72" fill="#cbd5e1"/>
       </g>
     </svg>
     <div class="row">
@@ -380,6 +386,7 @@
     const raw = Math.round(1023 - v * 10.23);   // مثال: التربة الجافة تعطي رقماً أكبر
     $("rawTxt").textContent = raw + " من 1023";
     $("stateTxt").textContent = v < 30 ? "جافة: يحتاج ماء" : v < 70 ? "مناسبة" : "رطبة: لا يحتاج ماء";
+    $("plantS2").innerHTML = plantSVG(v < 30 ? "dry" : v > 85 ? "wet" : "ok", 1, true);
   }
 
   /* ---------- المحاكاة (المراحل 3 و4) ---------- */
@@ -547,6 +554,7 @@
   }
 
   // البوابة معطّلة مؤقتاً حتى تتأكد المعلمة من المراحل. لتفعيلها: استبدلي السطر التالي بـ setupGate();
+  $("plantS2").innerHTML = plantSVG("ok", 1, true);
   $("growth").innerHTML = [[0.5, "نبتة صغيرة"], [0.8, "تنمو وتتفتح أوراقها"], [1, "ناضجة وبصحة جيدة"]]
     .map(([sc, t]) => `<div>${plantSVG("ok", sc)}<p>${t}</p></div>`).join("");
   unlock();
