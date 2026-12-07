@@ -476,7 +476,8 @@
     } catch (e) {}
   }
 
-  setupGate();
+  // معاينة المعلمة فقط: الرابط الذي فيه ?preview يتجاوز البوابة (لا تُرسل هذا الرابط للطالبة)
+  if (location.search.includes("preview")) unlock(); else setupGate();
 </script>
 </body>
 </html>
