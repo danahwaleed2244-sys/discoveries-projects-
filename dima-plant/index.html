@@ -49,6 +49,10 @@
   .wire { opacity:0; transition:opacity .6s .6s; }
   .wire.in { opacity:1; }
   .stage { display:grid; gap:12px; }
+  .flow-on { stroke:#38bdf8 !important; stroke-dasharray:10 8; animation:flowAnim .5s linear infinite; }
+  @keyframes flowAnim { to { stroke-dashoffset:-18; } }
+  .drip { animation:dripAnim 1s linear infinite; }
+  @keyframes dripAnim { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(22px); opacity:0; } }
   .growth { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
   .growth svg { max-width:200px; }
   .growth p { margin:0; color:var(--muted); font-size:.9rem; }
@@ -178,7 +182,24 @@
       <div class="box" id="bStop">٤. وصلت الرطوبة 75%؟ أوقفي المضخة</div>
     </div>
 
-    <div id="plantSim"></div>
+    <svg id="pumpScene" viewBox="0 0 480 262" class="pic" aria-label="الخزان والمضخة والنبتة">
+      <text x="65" y="40" text-anchor="middle" fill="#e2e8f0" font-size="14">الخزان</text>
+      <rect x="20" y="50" width="90" height="150" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="3"/>
+      <rect id="tankWater" x="26" y="56" width="78" height="138" rx="6" fill="#38bdf8"/>
+      <text id="tankLbl" x="65" y="222" text-anchor="middle" fill="#e2e8f0" font-size="13"></text>
+      <path id="pipe1" d="M110 125 H150" stroke="#475569" stroke-width="8" fill="none"/>
+      <circle id="pumpBody" cx="172" cy="125" r="24" fill="#475569" stroke="#e2e8f0" stroke-width="2"/>
+      <text x="172" y="129" text-anchor="middle" fill="#fff" font-size="12">المضخة</text>
+      <text id="pumpLbl" x="172" y="172" text-anchor="middle" fill="#e2e8f0" font-size="13"></text>
+      <path id="pipe2" d="M196 125 H330 Q 365 125 365 108" stroke="#475569" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <g id="plantSlot" transform="translate(230 20) scale(0.75)"></g>
+      <g id="drips" style="display:none">
+        <circle class="drip" cx="354" cy="118" r="4" fill="#38bdf8"/>
+        <circle class="drip" cx="365" cy="118" r="4" fill="#38bdf8" style="animation-delay:.33s"/>
+        <circle class="drip" cx="376" cy="118" r="4" fill="#38bdf8" style="animation-delay:.66s"/>
+      </g>
+      <text id="pumpStatus" x="240" y="252" text-anchor="middle" font-size="15" fill="#facc15"></text>
+    </svg>
     <div class="stat"><span>رطوبة التربة مع النظام</span><span class="kpi" id="smartTxt"></span></div>
     <div class="bar"><div id="smartBar" style="width:0;background:var(--green)"></div></div>
     <div class="stat"><span>رطوبة التربة بدون النظام (نسيان)</span><span class="kpi" id="noTxt"></span></div>
@@ -282,7 +303,7 @@
     const d = `M0 0 C ${w} ${-len * 0.25}, ${w} ${-len * 0.75}, 0 ${-len} C ${-w} ${-len * 0.75}, ${-w} ${-len * 0.25}, 0 0 Z`;
     return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="${d}" fill="${color}"/><path d="M0 -3 L0 ${-len * 0.8}" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/></g>`;
   }
-  function plantSVG(kind, scale = 1) {
+  function plantSVG(kind, scale = 1, inner = false) {
     const pal = {
       ok:  ["#15803d", "#16a34a", "#22c55e", "#4ade80", "#16a34a", "#22c55e"],
       dry: ["#a16207", "#ca8a04", "#854d0e", "#a3a34a", "#ca8a04", "#854d0e"],
@@ -315,7 +336,7 @@
     const drops = kind === "wet"
       ? '<circle cx="96" cy="60" r="5" fill="#38bdf8"/><circle cx="262" cy="50" r="5" fill="#38bdf8"/><circle cx="170" cy="18" r="4" fill="#38bdf8"/>'
       : "";
-    return `<svg viewBox="0 0 360 240" class="pic" aria-hidden="true">
+    const body = `
       <rect x="112" y="138" width="136" height="20" rx="7" fill="#e2e8f0"/>
       <path d="M120 158 H240 L226 228 H134 Z" fill="#cbd5e1"/>
       <path d="M180 204 l-8 -8 a4 4 0 0 1 8 -5 a4 4 0 0 1 8 5 z" fill="#f472b6"/>
@@ -323,8 +344,8 @@
       <g transform="translate(180 146) scale(${scale}) translate(-180 -146)">
         ${branches}${leaves}
       </g>
-      ${drops}
-    </svg>`;
+      ${drops}`;
+    return inner ? body : `<svg viewBox="0 0 360 240" class="pic" aria-hidden="true">${body}</svg>`;
   }
   const plantTexts = {
     dry: "النبتة ذبلت وأوراقها تميل للأسفل، لأن التربة صارت جافة من كثر النسيان.",
@@ -452,7 +473,21 @@
     $("tankTxt").textContent = left.toFixed(2) + " لتر";
     $("tankBar").style.width = (left / TANK_L * 100) + "%";
     $("alertTank").classList.toggle("hidden", left / TANK_L > 0.2);
-    $("plantSim").innerHTML = plantSVG(sim.moist < threshold ? "dry" : sim.moist > 85 ? "wet" : "ok");
+    const pState = sim.moist < threshold ? "dry" : sim.moist > 85 ? "wet" : "ok";
+    $("plantSlot").innerHTML = plantSVG(pState, 1, true);
+    const tankH = Math.max(0, TANK_L - sim.water) / TANK_L * 138;
+    $("tankWater").setAttribute("y", String(56 + 138 - tankH));
+    $("tankWater").setAttribute("height", String(tankH));
+    $("tankLbl").textContent = Math.max(0, TANK_L - sim.water).toFixed(1) + " لتر";
+    ["pipe1", "pipe2"].forEach(id => $(id).classList.toggle("flow-on", sim.pump));
+    $("pumpBody").setAttribute("fill", sim.pump ? "#22c55e" : "#475569");
+    $("pumpLbl").textContent = sim.pump ? "تضخ الماء الحين" : "متوقفة";
+    $("drips").style.display = sim.pump ? "" : "none";
+    if (sim.pump) $("pumpStatus").textContent = "المضخة تضخ الماء إلى التربة الحين";
+    else if (sim.last === "stop" && sim.moist >= STOP_AT) $("pumpStatus").textContent = "وصلت الرطوبة 75%، فأوقفت المضخة";
+    else if (sim.last === "stop") $("pumpStatus").textContent = "الخزان فرغ، فأوقفت المضخة";
+    else if (sim.min === 0) $("pumpStatus").textContent = "شغّلي المحاكاة لتشوفي المضخة تشتغل";
+    else $("pumpStatus").textContent = "المضخة متوقفة، والتربة فوق الحد";
     $("logBox").innerHTML = sim.log.map(t => `<li>${t}</li>`).join("") || '<li class="note">شغّلي المحاكاة لتبدأ القرارات.</li>';
     $("bRead").classList.toggle("on", sim.running);
     $("bDecide").classList.toggle("on", sim.running);
