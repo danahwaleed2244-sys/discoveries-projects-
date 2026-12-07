@@ -104,8 +104,8 @@
 <div id="gate" class="gatewrap"><div class="card gate">
   <h2 id="gateTitle"></h2>
   <div class="gaterow">
-    <input id="gateName" type="text" placeholder="اسم الطالبة">
-    <input id="gatePin" type="password" inputmode="numeric" placeholder="الرقم السري (٤ أرقام أو أكثر)">
+    <input id="gateName" type="text" maxlength="30" autocomplete="off" placeholder="اسمك الكامل">
+    <input id="gatePin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="رقم سري من ٤ أرقام">
   </div>
   <button id="gateBtn"></button>
   <p class="note" id="gateMsg"></p>
@@ -257,12 +257,13 @@
     let saved = null;
     try { saved = localStorage.getItem("aura-plug-gate"); } catch (e) {}
     const unlock = () => { $("gate").classList.add("hidden"); $("app").classList.remove("hidden"); };
-    $("gateTitle").textContent = saved ? "ادخلي باسمك ورقمك السري" : "أول مرة: اكتبي اسمك واختاري رقماً سرياً تتذكرينه";
+    $("gateTitle").textContent = saved ? "أهلاً بعودتك! ادخلي باسمك ورقمك السري" : "أهلاً بكِ! اكتبي اسمك واختاري رقماً سرياً تتذكرينه";
     $("gateBtn").textContent = saved ? "دخول" : "حفظ والدخول";
     $("gateBtn").addEventListener("click", () => {
-      const name = $("gateName").value.trim();
+      const name = $("gateName").value.trim().replace(/\s+/g, " ");
       const pin = $("gatePin").value.trim();
-      if (!name || pin.length < 4) { $("gateMsg").textContent = "اكتبي اسمك، ورقماً سرياً من ٤ أرقام على الأقل."; return; }
+      if (!/^[\u0600-\u06FFa-zA-Z ]{2,30}$/.test(name)) { $("gateMsg").textContent = "اكتبي اسمك بالحروف فقط (بدون روابط أو أرقام أو رموز)."; return; }
+      if (!/^[0-9]{4,8}$/.test(pin)) { $("gateMsg").textContent = "الرقم السري أرقام فقط، من ٤ إلى ٨ أرقام."; return; }
       if (!saved) {
         try { localStorage.setItem("aura-plug-gate", JSON.stringify({ name: name, pin: pin })); } catch (e) {}
         unlock();
