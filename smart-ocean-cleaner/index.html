@@ -381,35 +381,54 @@
 </script>
 <style>
 .devitem{background:var(--bg,#0f172a);border:1px solid #334155;border-radius:12px;padding:12px;margin:8px 0}
-.devitem textarea,#logText{width:100%;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid #334155;background:transparent;color:inherit}
+.devitem textarea,#logText,#fbText,#stName,#stPin{width:100%;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid #334155;background:transparent;color:inherit}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .devitem button{margin-top:6px}
 </style>
 <div class="wrap" id="devZone" style="margin-top:14px">
+<div class="card"><h2>دخول الطالبة</h2><p class="note">اكتبي اسمك ورقمك السري. أول مرة يُحفظ الرقم، وبعدها تدخلين بنفس البيانات ويرجع تطويرك.</p>
+  <div class="row"><input id="stName" placeholder="اسمك الكامل" maxlength="30"><input id="stPin" type="password" inputmode="numeric" placeholder="رقم سري من ٤ أرقام" maxlength="8"></div>
+  <div class="row" style="margin-top:8px"><button id="stLogin">دخول</button><span class="note" id="stMsg"></span></div></div>
 <div class="card"><h2>تطويري أنا: ماذا لو؟</h2><p class="note">جربي كل سؤال وقولي وش صار، أو وش تتوقعين لو أضفتِ شي.</p><div id="whatList"></div></div>
 <div class="card"><h2>بنك الإضافات</h2><p class="note">إضافات ممكن تطوّرين فيها مشروعك. اختاري اللي تفكرين فيه. إذا شفتِ شي ما يناسب، المشرفات يقدرون يغيرونه.</p><div id="ideaList"></div></div>
 <div class="card"><h2>قبل وبعد: إضافاتي</h2><div id="beforeAfter"></div></div>
 <div class="card"><h2>دفتر التطوير</h2><p class="note">اكتبي كل تغيير تفكرين فيه، وليش.</p><textarea id="logText" rows="2" placeholder="مثلاً: أضفت تنبيه لأني..."></textarea><div class="row" style="margin-top:8px"><button id="logAdd">أضيفي للسجل</button></div><ul class="log" id="logList"></ul></div>
-<div class="card"><h2>أرسلي ملاحظتك للمشرفات</h2><p class="note">أي فكرة تبين تضيفينها للمشروع. كل تغيير يمر على المشرفات قبل ما يتطبق.</p><div class="row"><button id="fbBtn">افتحي نموذج الملاحظات</button><span class="note" id="fbMsg"></span></div></div>
+<div class="card"><h2>أرسلي ملاحظتك للمشرفات</h2><p class="note">أي فكرة تبين تضيفينها للمشروع. كل ملاحظة تصل للمشرفات، وكل تغيير يمر عليهم قبل ما يتطبق.</p><textarea id="fbText" rows="3" placeholder="اكتبي ملاحظتك هنا..."></textarea><div class="row" style="margin-top:8px"><button id="fbBtn">أرسلي للمشرفات</button><span class="note" id="fbMsg"></span></div></div>
 </div>
 <script>
 (function(){
   const KEY = "ocean";
-  const FORM_URL = "";   // رابط نموذج الملاحظات (يُضاف لاحقاً)
+  const API = "";   // رابط تطبيق الويب من Apps Script (يُضاف بعد النشر)
   const $d = id => document.getElementById(id);
-  const load = (k, def) => { try { const v = JSON.parse(localStorage.getItem("dev-" + KEY + "-" + k)); return v == null ? def : v; } catch (e) { return def; } };
-  const save = (k, v) => { try { localStorage.setItem("dev-" + KEY + "-" + k, JSON.stringify(v)); } catch (e) {} };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let data = null, chosen = load("chosen", []), log = load("log", []), whatNotes = load("whatif", {});
+  let data = null, session = null, timer = null;
+  let chosen = [], log = [], whatNotes = {};
 
+  const post = body => API ? fetch(API, { method: "POST", body: JSON.stringify(body) }).then(r => r.json()).catch(() => ({ ok: false, error: "تعذّر الاتصال" })) : Promise.resolve({ ok: false, error: "الحفظ للمشرفات يُفعّل قريباً." });
+  const get = params => API ? fetch(API + "?" + new URLSearchParams(params)).then(r => r.json()).catch(() => ({ ok: false, error: "تعذّر الاتصال" })) : Promise.resolve({ ok: false, error: "الحفظ للمشرفات يُفعّل قريباً." });
+  const localSave = () => { try { localStorage.setItem("dev-" + KEY, JSON.stringify({ chosen, log, whatif: whatNotes })); } catch (e) {} };
+  const localLoad = () => { try { const v = JSON.parse(localStorage.getItem("dev-" + KEY)); if (v) { chosen = v.chosen || []; log = v.log || []; whatNotes = v.whatif || {}; } } catch (e) {} };
+
+  function pushState() {
+    localSave();
+    if (!session) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      post({ action: "save", project: KEY, name: session.name, pin: session.pin, type: "state",
+             payload: { chosen, chosenTitles: data ? data.ideas.filter(x => chosen.includes(x.id)).map(x => x.title) : [], log, whatif: whatNotes } });
+    }, 600);
+  }
+  function renderAll() { renderWhatIf(); renderIdeas(); renderBefore(); renderLog(); }
   function renderWhatIf() {
+    if (!data) return;
     $d("whatList").innerHTML = data.whatIf.map((q, i) =>
       `<div class="devitem"><strong>${esc(q)}</strong><textarea data-w="${i}" rows="2" placeholder="جربي وقولي وش صار...">${esc(whatNotes[i] || "")}</textarea></div>`).join("");
     document.querySelectorAll("[data-w]").forEach(t => t.addEventListener("input", () => {
-      whatNotes[t.dataset.w] = t.value; save("whatif", whatNotes);
+      whatNotes[t.dataset.w] = t.value; pushState();
     }));
   }
   function renderIdeas() {
+    if (!data) return;
     $d("ideaList").innerHTML = data.ideas.map(x => {
       const on = chosen.includes(x.id);
       return `<div class="devitem"><strong>${esc(x.title)}</strong> <span class="note">· المرحلة ${x.stage}</span>
@@ -419,11 +438,11 @@
     document.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.id;
       chosen = chosen.includes(id) ? chosen.filter(v => v !== id) : [...chosen, id];
-      save("chosen", chosen);
-      renderIdeas(); renderBefore();
+      renderIdeas(); renderBefore(); pushState();
     }));
   }
   function renderBefore() {
+    if (!data) return;
     const items = data.ideas.filter(x => chosen.includes(x.id)).map(x => `<li>${esc(x.title)}</li>`).join("");
     $d("beforeAfter").innerHTML = items ? `<ul class="log">${items}</ul>` : '<p class="note">ما أضفتِ شي بعد. اختاري من بنك الإضافات.</p>';
   }
@@ -432,23 +451,51 @@
       `<li>${esc(e.date)}: ${esc(e.text)} <button class="ghost" data-del="${i}" style="padding:2px 8px">حذف</button></li>`).join("")
       || '<li class="note">السجل فاضي.</li>';
     document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
-      log.splice(+b.dataset.del, 1); save("log", log); renderLog();
+      log.splice(+b.dataset.del, 1); renderLog(); pushState();
     }));
   }
   $d("logAdd").addEventListener("click", () => {
     const t = $d("logText").value.trim();
     if (!t) return;
     log.unshift({ date: new Date().toLocaleDateString("ar-SA"), text: t });
-    save("log", log); $d("logText").value = ""; renderLog();
+    $d("logText").value = "";
+    renderLog(); pushState();
   });
-  $d("fbBtn").addEventListener("click", () => {
-    if (FORM_URL) window.open(FORM_URL, "_blank");
-    else $d("fbMsg").textContent = "نموذج الملاحظات يُضاف قريباً.";
+  $d("stLogin").addEventListener("click", async () => {
+    const name = $d("stName").value.trim().replace(/\s+/g, " ");
+    const pin = $d("stPin").value.trim();
+    if (!/^[؀-ۿa-zA-Z ]{2,30}$/.test(name)) { $d("stMsg").textContent = "اكتبي اسمك بالحروف فقط."; return; }
+    if (!/^[0-9]{4,8}$/.test(pin)) { $d("stMsg").textContent = "الرقم السري أرقام فقط، من ٤ إلى ٨ أرقام."; return; }
+    $d("stMsg").textContent = "...";
+    const r = await post({ action: "login", name, pin });
+    if (!r.ok) { $d("stMsg").textContent = r.error; return; }
+    session = { name, pin };
+    try { sessionStorage.setItem("dev-session-" + KEY, JSON.stringify(session)); } catch (e) {}
+    const st = await get({ action: "load", project: KEY, name, pin });
+    if (st.ok && st.state) {
+      chosen = st.state.chosen || []; log = st.state.log || []; whatNotes = st.state.whatif || {};
+      localSave();
+    }
+    $d("stMsg").textContent = "تم الدخول. تطويرك محفوظ الحين.";
+    renderAll();
   });
+  $d("fbBtn").addEventListener("click", async () => {
+    const t = $d("fbText").value.trim();
+    if (!t) { $d("fbMsg").textContent = "اكتبي ملاحظتك أولاً."; return; }
+    if (!session) { $d("fbMsg").textContent = "سجّلي دخولك أولاً."; return; }
+    const r = await post({ action: "save", project: KEY, name: session.name, pin: session.pin, type: "feedback", payload: t });
+    if (r.ok) { $d("fbText").value = ""; $d("fbMsg").textContent = "تم الإرسال للمشرفات."; }
+    else $d("fbMsg").textContent = r.error;
+  });
+
+  localLoad();
   renderLog();
-  fetch("ideas.json").then(r => r.json()).then(j => {
-    data = j; renderWhatIf(); renderIdeas(); renderBefore();
-  }).catch(() => { $d("ideaList").innerHTML = '<p class="note">تعذّر تحميل بنك الإضافات الحين. حدّثي الصفحة.</p>'; });
+  try {
+    const s = JSON.parse(sessionStorage.getItem("dev-session-" + KEY));
+    if (s) { session = s; $d("stName").value = s.name; $d("stPin").value = s.pin; }
+  } catch (e) {}
+  fetch("ideas.json").then(r => r.json()).then(j => { data = j; renderAll(); })
+    .catch(() => { $d("ideaList").innerHTML = '<p class="note">تعذّر تحميل بنك الإضافات الحين. حدّثي الصفحة.</p>'; });
 })();
 </script>
 </body>

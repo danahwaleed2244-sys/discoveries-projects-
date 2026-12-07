@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة المشرفات | كنز المواهب</title>
+<style>
+  body { margin:0; padding:16px; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; background:#0f172a; color:#e2e8f0; line-height:1.7; }
+  h1 { color:#facc15; font-size:1.4rem; margin:0 0 8px; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:14px; margin:12px auto; max-width:900px; }
+  input { font:inherit; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:10px; padding:10px; width:100%; }
+  button { font:inherit; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:#22d3ee; color:#0f172a; font-weight:700; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  td, th { border-bottom:1px solid #334155; padding:6px; text-align:right; vertical-align:top; }
+  .note { color:#94a3b8; font-size:.9rem; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<h1>لوحة المشرفات · كنز المواهب</h1>
+<div class="card" id="loginBox">
+  <input id="tPin" type="password" inputmode="numeric" placeholder="الرقم السري للمشرفات">
+  <button id="tBtn">دخول</button>
+  <p class="note" id="tMsg"></p>
+</div>
+<div id="board" class="hidden">
+  <div class="card"><h2 style="color:#22d3ee;font-size:1.05rem">ملاحظات الطالبات</h2><div id="feedback"></div></div>
+  <div class="card"><h2 style="color:#22d3ee;font-size:1.05rem">تقدم الطالبات (آخر حفظ)</h2><div id="progress"></div></div>
+</div>
+<script>
+  const API = "";   // نفس رابط تطبيق الويب اللي في صفحات المشاريع
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let pin = "";
+  document.getElementById("tBtn").addEventListener("click", load);
+  async function load() {
+    pin = document.getElementById("tPin").value.trim();
+    const msg = document.getElementById("tMsg");
+    if (!API) { msg.textContent = "الرابط غير مضاف بعد."; return; }
+    const r = await fetch(API + "?action=dash&pin=" + encodeURIComponent(pin)).then(x => x.json()).catch(() => ({ ok: false }));
+    if (!r.ok) { msg.textContent = r.error || "تعذّر التحميل"; return; }
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("board").classList.remove("hidden");
+    render(r.rows);
+  }
+  function render(rows) {
+    const fb = rows.filter(x => x.type === "feedback").reverse();
+    document.getElementById("feedback").innerHTML = fb.length
+      ? "<table><tr><th>التاريخ</th><th>المشروع</th><th>الطالبة</th><th>الملاحظة</th></tr>" +
+        fb.map(x => `<tr><td>${esc(x.date.slice(0, 16))}</td><td>${esc(x.project)}</td><td>${esc(x.name)}</td><td>${esc(JSON.parse(x.payload || '""'))}</td></tr>`).join("") + "</table>"
+      : '<p class="note">ما فيه ملاحظات بعد.</p>';
+    const latest = {};
+    rows.filter(x => x.type === "state").forEach(x => { latest[x.project + "|" + x.name] = x; });
+    const items = Object.values(latest);
+    document.getElementById("progress").innerHTML = items.length
+      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>الإضافات المختارة</th><th>سجل التطوير</th><th>آخر حفظ</th></tr>" +
+        items.map(x => {
+          const st = JSON.parse(x.payload || "{}");
+          const ideas = (st.chosenTitles || st.chosen || []).map(esc).join("، ") || "—";
+          const log = (st.log || []).map(e => `<div>${esc(e.date)}: ${esc(e.text)}</div>`).join("") || "—";
+          return `<tr><td>${esc(x.project)}</td><td>${esc(x.name)}</td><td>${ideas}</td><td>${log}</td><td>${esc(x.date.slice(0, 16))}</td></tr>`;
+        }).join("") + "</table>"
+      : '<p class="note">ما فيه تقدم محفوظ بعد.</p>';
+  }
+</script>
+</body>
+</html>
