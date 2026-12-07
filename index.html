@@ -42,9 +42,9 @@
   .spark { position:absolute; width:8px; height:8px; background:var(--gold); border-radius:50%; box-shadow:0 0 10px var(--gold); animation: twinkle 2.4s ease-in-out infinite; }
   @keyframes twinkle { 50% { opacity:.2; transform:scale(.6); } }
   .footer { text-align:center; color:var(--muted); font-size:.85rem; padding:8px; }
-  .toplogos { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-  .logo { background:transparent; padding:0; display:grid; place-items:center; }
-  .logo img { height:70px; width:auto; display:block; }
+  .toplogos { display:flex; align-items:center; gap:12px; padding:6px 0 0; }
+  .logo { flex:1; display:flex; justify-content:center; align-items:center; }
+  .logo img { height:96px; width:auto; max-width:100%; object-fit:contain; display:block; filter:drop-shadow(0 0 8px rgba(255,255,255,.25)); }
 </style>
 </head>
 <body>
