@@ -105,9 +105,11 @@
       <button class="ctl ghost" data-act="reset">ابدأي من جديد</button>
     </div>
     <svg id="scene3" class="pic" viewBox="0 0 360 220" aria-label="الروبوت يمشي على قاع البحر"></svg>
-    <div class="stat"><span>شباك وأكياس تم جمعها</span><span class="kpi" id="collectedTxt">0</span></div>
-    <div class="stat"><span>أسماك تم تجنّبها</span><span class="kpi" id="savedTxt">0</span></div>
+    <div class="stat"><span>شباك تم جمعها</span><span class="kpi" id="netTxt">0</span></div>
+    <div class="stat"><span>أكياس بلاستيك تم جمعها</span><span class="kpi" id="bagTxt">0</span></div>
+    <div class="stat"><span>أسماك تم تجنّبها (ما لمسها الروبوت)</span><span class="kpi" id="savedTxt">0</span></div>
     <div class="stat"><span>أخطاء (قبض على سمكة)</span><span class="kpi" id="mistakeTxt">0</span></div>
+    <div class="stat"><span>باقي في القاع الحين</span><span class="kpi" id="leftTxt"></span></div>
     <div id="doneTxt" class="ok hidden"></div>
     <h2>سجل القرارات</h2>
     <ul class="log" id="logBox"></ul>
@@ -177,16 +179,34 @@
     }
     return g;
   }
+  function robotSVG(rx, cam, target) {
+    let s = "";
+    if (cam) s += `<polygon points="${rx + 11},68 ${rx - 34},206 ${rx + 56},206" fill="url(#beam)"/>`;
+    if (target) s += `<line x1="${rx}" y1="54" x2="${target.x}" y2="${target.y - 10}" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/>`;
+    s += `<rect x="${rx - 30}" y="40" width="8" height="12" rx="2" fill="#94a3b8"/>
+          <rect x="${rx + 22}" y="40" width="8" height="12" rx="2" fill="#94a3b8"/>
+          <rect x="${rx - 24}" y="34" width="48" height="20" rx="10" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="${rx - 6}" cy="44" r="4" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5"/>
+          <rect x="${rx + 2}" y="54" width="20" height="14" rx="4" fill="#0f172a"/>
+          <circle cx="${rx + 12}" cy="61" r="4.5" fill="${cam ? "#38bdf8" : "#475569"}" stroke="#e2e8f0" stroke-width="1"/>`;
+    if (cam) s += `<text x="${rx - 40}" y="30" font-size="10" fill="#f87171" font-family="system-ui">● تصوير</text>`;
+    return s;
+  }
   function drawScene(svgId, objs, labels, robot) {
-    let s = `<defs><linearGradient id="sea${svgId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c4a6e"/><stop offset="1" stop-color="#020617"/></linearGradient></defs>
+    let s = `<defs>
+        <linearGradient id="sea${svgId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c4a6e"/><stop offset="1" stop-color="#020617"/></linearGradient>
+        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".55"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></linearGradient>
+      </defs>
       <rect width="360" height="220" fill="url(#sea${svgId})"/>
       <path d="M0 186 Q 60 176 120 186 T 240 186 T 360 186 V220 H0Z" fill="#78350f"/>`;
     objs.forEach(o => { if (o.alive) s += objSVG(o, labels); });
     if (robot) {
-      const rx = robot.x;
-      if (robot.target) s += `<line x1="${rx}" y1="52" x2="${robot.target.x}" y2="${robot.target.y - 10}" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/>`;
-      s += `<rect x="${rx - 20}" y="40" width="40" height="14" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
-            <circle cx="${rx - 12}" cy="47" r="3" fill="#0f172a"/><circle cx="${rx + 12}" cy="47" r="3" fill="#0f172a"/>`;
+      s += robotSVG(robot.x, robot.cam, robot.target);
+      if (robot.flash) {
+        const f = robot.flash;
+        const y = 110 - (6 - f.ttl) * 5;
+        s += `<text x="${f.x}" y="${y}" text-anchor="middle" font-size="12" font-weight="700" fill="${f.color}" opacity="${Math.max(0, f.ttl / 6)}" font-family="system-ui">${f.text}</text>`;
+      }
     }
     $(svgId).innerHTML = s;
   }
@@ -206,7 +226,7 @@
     $("camBtn").textContent = camOn ? "أطفئي الكاميرا" : "شغّلي الكاميرا والذكاء الاصطناعي";
     $("camBtn").classList.toggle("on", camOn);
     $("camMsg").textContent = camOn ? "الكاميرا تميّز كل شيء: شبك، كيس، أو سمكة." : "الكاميرا مطفأة.";
-    drawScene("scene2", BASE_OBJS, camOn, { x: 20, target: null });
+    drawScene("scene2", BASE_OBJS, camOn, { x: 20, target: null, cam: camOn });
   });
 
   /* ---------- المرحلة 3: المحاكاة ---------- */
@@ -216,12 +236,15 @@
   function resetWorld() {
     world = { objs: BASE_OBJS.map(o => ({ ...o, alive: true, handled: false })),
               robotX: 20, target: null, running: false, done: false,
-              collected: 0, saved: 0, mistakes: 0, log: [] };
+              nets: 0, bags: 0, saved: 0, mistakes: 0, flash: null, log: [] };
     $("doneTxt").classList.add("hidden");
   }
   function addLog(text) {
     world.log.unshift(text);
     world.log = world.log.slice(0, 8);
+  }
+  function flashAt(x, text, color) {
+    world.flash = { x, text, color, ttl: 6 };
   }
   function pickTarget() {
     const pending = world.objs.filter(o => o.alive && !o.handled)
@@ -236,39 +259,60 @@
   function handle(o) {
     o.handled = true;
     if (o.t === "fish") {
-      if (rules.avoid) { world.saved++; addLog("شاف سمكة وتجنّبها ولم يلمسها"); }
-      else { o.alive = false; world.mistakes++; addLog("خطأ: قبض الروبوت على سمكة!"); }
+      if (rules.avoid) {
+        world.saved++;
+        addLog("شاف سمكة وتجنّبها ولم يلمسها");
+        flashAt(o.x, "تجنّب سمكة", "#34d399");
+      } else {
+        o.alive = false;
+        world.mistakes++;
+        addLog("خطأ: قبض الروبوت على سمكة!");
+        flashAt(o.x, "خطأ: سمكة!", "#f87171");
+      }
     } else {
-      if (rules.net) { o.alive = false; world.collected++; addLog(`جمع ${o.t === "net" ? "شبكة" : "كيس"} من القاع`); }
-      else addLog(`ترك ${o.t === "net" ? "الشبكة" : "الكيس"} لأن القاعدة 1 معطلة`);
+      if (rules.net) {
+        o.alive = false;
+        if (o.t === "net") world.nets++; else world.bags++;
+        const name = o.t === "net" ? "شبكة" : "كيس";
+        addLog(`جمع ${name} من القاع`);
+        flashAt(o.x, "+1 " + name, "#facc15");
+      } else {
+        addLog(`ترك ${o.t === "net" ? "الشبكة" : "الكيس"} لأن القاعدة 1 معطلة`);
+        flashAt(o.x, "تُرك", "#94a3b8");
+      }
     }
   }
   function stepWorld() {
     if (!world) return;
+    if (world.flash) { world.flash.ttl--; if (world.flash.ttl <= 0) world.flash = null; }
     if (!world.target) pickTarget();
     if (world.target) {
       const t = world.target;
       const dx = t.x - world.robotX;
-      if (Math.abs(dx) > 3) world.robotX += Math.sign(dx) * 8;
+      if (Math.abs(dx) > 5) world.robotX += Math.sign(dx) * 10;
       else { handle(t); world.target = null; }
     }
     renderS3();
   }
   function renderS3() {
     if (!world) return;
-    drawScene("scene3", world.objs, true, { x: world.robotX, target: world.target });
-    $("collectedTxt").textContent = world.collected;
+    drawScene("scene3", world.objs, true, { x: world.robotX, target: world.target, cam: true, flash: world.flash });
+    const left = world.objs.filter(o => o.alive);
+    $("netTxt").textContent = world.nets;
+    $("bagTxt").textContent = world.bags;
     $("savedTxt").textContent = world.saved;
     $("mistakeTxt").textContent = world.mistakes;
+    const cnt = t => left.filter(o => o.t === t).length;
+    $("leftTxt").textContent = `شباك ${cnt("net")} · أكياس ${cnt("bag")} · أسماك ${cnt("fish")}`;
     $("logBox").innerHTML = world.log.map(t => `<li>${t}</li>`).join("") || '<li class="note">ابدئي الروبوت لتشوفي القرارات.</li>';
     if (world.done) {
       $("doneTxt").classList.remove("hidden");
-      $("doneTxt").textContent = `انتهت المنطقة: جمعتِ ${world.collected} شبكة/كيس، وتجنبتِ ${world.saved} سمكة، وأخطاء: ${world.mistakes}.`;
+      $("doneTxt").textContent = `انتهت المنطقة: جمعتِ ${world.nets} شبكة و${world.bags} كيس، وتجنبتِ ${world.saved} سمكة، والأخطاء: ${world.mistakes}.`;
     }
   }
   function startTimer() {
     if (timer) return;
-    timer = setInterval(() => { if (world && world.running) stepWorld(); }, 600);
+    timer = setInterval(() => { if (world && world.running) stepWorld(); }, 500);
   }
   document.querySelectorAll(".ctl").forEach(b => b.addEventListener("click", () => {
     const act = b.dataset.act;
@@ -296,7 +340,7 @@
   function renderResults() {
     if (!world) return;
     $("resultsTxt").textContent = world.done
-      ? `جمعتِ ${world.collected} شبكة وكيس، وتجنبتِ ${world.saved} سمكة، والأخطاء: ${world.mistakes}.`
+      ? `جمعتِ ${world.nets} شبكة و${world.bags} كيس، وتجنبتِ ${world.saved} سمكة، والأخطاء: ${world.mistakes}.`
       : "شغّلي المرحلة 3 لتشوفي النتائج هنا.";
   }
   $("reflect4").addEventListener("input", () => {
@@ -318,7 +362,7 @@
   loadSaved();
   resetWorld();
   drawScene("scene1", BASE_OBJS, false, null);
-  drawScene("scene2", BASE_OBJS, false, { x: 20, target: null });
+  drawScene("scene2", BASE_OBJS, false, { x: 20, target: null, cam: false });
   renderS3();
   renderDepth();
   renderResults();
