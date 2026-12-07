@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سقاية النباتات الذكية - المراحل</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --cyan:#22d3ee; --gold:#facc15; --violet:#a78bfa; --green:#34d399; --red:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:var(--text); line-height:1.7; }
+  h1 { font-size:1.4rem; margin:0 0 4px; color:var(--gold); }
+  h2 { font-size:1.05rem; margin:0 0 10px; color:var(--cyan); }
+  .sub { color:var(--muted); margin:0; }
+  .wrap { max-width:820px; margin:0 auto; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  button { font:inherit; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:var(--cyan); color:#0f172a; font-weight:700; }
+  button.ghost { background:transparent; color:var(--cyan); border:1px solid var(--cyan); }
+  button.on { background:var(--gold); color:#0f172a; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  input, textarea { font:inherit; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%; }
+  input[type=range] { padding:0; }
+  .hidden { display:none !important; }
+  .tabs, .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .note { color:var(--muted); font-size:.92rem; }
+  .gatewrap { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .gate { max-width:420px; width:100%; }
+  .gaterow { display:grid; gap:8px; margin:12px 0; }
+  svg.pic { width:100%; max-width:420px; height:auto; display:block; margin:0 auto; }
+  .stat { display:flex; justify-content:space-between; gap:10px; background:var(--bg); border-radius:10px; padding:8px 12px; margin:6px 0; }
+  .bar { height:14px; background:var(--bg); border-radius:8px; overflow:hidden; border:1px solid var(--line); margin:4px 0 8px; }
+  .bar > div { height:100%; transition:width .4s, background .4s; }
+  .light { width:26px; height:26px; border-radius:50%; display:inline-block; vertical-align:middle; transition:background .4s; }
+  .flow { display:grid; gap:6px; justify-items:center; }
+  .box { border:2px solid var(--line); border-radius:12px; padding:8px 12px; width:100%; max-width:460px; text-align:center; transition:all .3s; color:var(--muted); }
+  .box.on { border-color:var(--gold); background:#422006; color:var(--gold); box-shadow:0 0 14px rgba(250,204,21,.35); }
+  .arrow { color:var(--muted); }
+  .alert { background:#450a0a; color:#fecaca; border-radius:10px; padding:10px; margin-top:8px; }
+  .ok { background:#052e16; color:#bbf7d0; border-radius:10px; padding:10px; margin-top:8px; }
+  .parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; text-align:center; }
+  .part { background:var(--bg); border-radius:10px; padding:8px; font-size:.9rem; }
+  .ideas label { display:flex; gap:10px; align-items:flex-start; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; margin:6px 0; cursor:pointer; }
+  .ideas input { width:auto; margin-top:6px; }
+  .log { margin:8px 0 0; padding:0; list-style:none; font-size:.92rem; }
+  .log li { padding:4px 0; border-bottom:1px dashed var(--line); }
+  #chart { width:100%; height:230px; background:var(--bg); border-radius:10px; }
+  .kpi { font-weight:700; color:var(--gold); }
+  #sensorG { transition:transform .9s ease; transform:translate(0,-80px); }
+  #sensorG.in { transform:translate(0,0); }
+  .wire { opacity:0; transition:opacity .6s .6s; }
+  .wire.in { opacity:1; }
+  .stage { display:grid; gap:12px; }
+</style>
+</head>
+<body>
+
+<div id="gate" class="gatewrap"><div class="card gate">
+  <h2 id="gateTitle"></h2>
+  <div class="gaterow">
+    <input id="gateName" type="text" maxlength="30" autocomplete="off" placeholder="اسمك الكامل">
+    <input id="gatePin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="رقم سري من ٤ أرقام">
+  </div>
+  <button id="gateBtn" style="width:100%"></button>
+  <p class="note" id="gateMsg"></p>
+  <p class="note">الاسم والرقم السري يُحفظان في هذا المتصفح فقط.</p>
+</div></div>
+
+<div id="app" class="wrap hidden">
+
+  <div class="card">
+    <h1>سقاية النباتات الذكية</h1>
+    <p class="sub">برنامج إثرائي للمكتشفات · ابتكار بسيط .. لحياة أجمل</p>
+    <div class="tabs" style="margin-top:12px">
+      <button class="ghost tab" data-s="1">المرحلة 1: المشكلة والاقتراحات</button>
+      <button class="ghost tab" data-s="2">المرحلة 2: الحساس</button>
+      <button class="ghost tab" data-s="3">المرحلة 3: البرنامج الذكي</button>
+      <button class="ghost tab" data-s="4">المرحلة 4: التنبيهات والخزان</button>
+    </div>
+    <p class="note" id="lockNote"></p>
+  </div>
+
+  <!-- المرحلة 1 -->
+  <section id="s1" class="card stage">
+    <h2>المرحلة 1: المشكلة والاقتراحات</h2>
+    <p>المشكلة اللي يحلها الاكتشاف: <strong>نسيان سقي النباتات، أو الإفراط في الماء.</strong></p>
+    <p class="note">جربي: اختاري طريقة السقي وشوفي وش يصير للنبتة.</p>
+    <div class="row">
+      <button class="ghost" data-plant="dry">أنسى أسقيها أيام</button>
+      <button class="ghost" data-plant="wet">أسقيها كثير</button>
+      <button class="ghost" data-plant="ok">أسقيها بانتظام</button>
+    </div>
+    <div id="plant1"></div>
+    <p id="plant1Txt" class="note"></p>
+
+    <h2>اقتراحات لحل المشكلة</h2>
+    <div class="ideas" id="ideas">
+      <label><input type="radio" name="idea" value="reminder"><span><strong>تذكير بالجوال:</strong> أسهل، لكن يعتمد على ذاكرتك.</span></label>
+      <label><input type="radio" name="idea" value="schedule"><span><strong>جدول سقي ثابت:</strong> منظم، لكن ما يراعي جفاف التربة فعلياً.</span></label>
+      <label><input type="radio" name="idea" value="sensor"><span><strong>حساس رطوبة يشغّل الماء تلقائياً:</strong> يقيس التربة ويسقي عند الحاجة فقط.</span></label>
+      <label><input type="radio" name="idea" value="spray"><span><strong>رشّ يدوي:</strong> يحتاج أن تكوني موجودة دائماً.</span></label>
+    </div>
+    <p class="note">ليش اخترتِ هذا الحل؟ وش تضيفين عليه؟</p>
+    <textarea id="reflect1" rows="3" placeholder="اكتبي رأيك هنا..."></textarea>
+    <p class="note">فوائد الاكتشاف اللي تحسينها: المحافظة على النباتات، توفير الماء، ومناسب للمنزل والمدرسة.</p>
+  </section>
+
+  <!-- المرحلة 2 -->
+  <section id="s2" class="card stage hidden">
+    <h2>المرحلة 2: إضافة الحساس</h2>
+    <p>نضيف حساس رطوبة التربة. الأردوينو يقرأ مستوى الرطوبة من الحساس.</p>
+    <div class="parts">
+      <div class="part">نبتة صغيرة + أصيص</div>
+      <div class="part">حساس رطوبة التربة</div>
+      <div class="part">Arduino Uno</div>
+      <div class="part">أسلاك توصيل</div>
+      <div class="part">لوحة تجارب</div>
+    </div>
+    <svg class="pic" viewBox="0 0 360 240" aria-label="الحساس في الأصيص متصل بالأردوينو">
+      <path d="M90 150 H270 L255 230 H105 Z" fill="#f1f5f9"/>
+      <ellipse cx="180" cy="150" rx="90" ry="14" fill="#7c4a2d"/>
+      <line x1="180" y1="150" x2="180" y2="112" stroke="#22c55e" stroke-width="5"/>
+      <ellipse cx="180" cy="104" rx="22" ry="10" fill="#34d399"/>
+      <rect x="230" y="120" width="110" height="70" rx="8" fill="#1d4ed8"/>
+      <text x="285" y="160" text-anchor="middle" fill="#fff" font-size="13" font-family="system-ui">Arduino UNO</text>
+      <path class="wire" id="wire1" d="M166 62 C 190 20, 240 40, 240 120" stroke="#facc15" stroke-width="3" fill="none"/>
+      <path class="wire" id="wire2" d="M176 62 C 205 10, 260 30, 262 120" stroke="#f87171" stroke-width="3" fill="none"/>
+      <g id="sensorG">
+        <rect x="158" y="60" width="28" height="22" rx="4" fill="#38bdf8"/>
+        <rect x="162" y="80" width="4" height="50" fill="#cbd5e1"/>
+        <rect x="174" y="80" width="4" height="50" fill="#cbd5e1"/>
+      </g>
+    </svg>
+    <div class="row">
+      <button id="insertBtn">أدخلي الحساس في التربة</button>
+      <span class="note" id="insertMsg"></span>
+    </div>
+    <div id="readPanel" class="hidden">
+      <label class="note">غيّري رطوبة التربة (تجربة):</label>
+      <input id="moistSlider" type="range" min="0" max="100" value="35">
+      <div class="stat"><span>القراءة من الحساس</span><span class="kpi" id="rawTxt">---</span></div>
+      <div class="stat"><span>حالة التربة</span><span id="stateTxt">---</span></div>
+      <p class="note">الأرقام تقريبية للتوضيح؛ كل حساس يختلف، ويحتاج معايرة.</p>
+    </div>
+  </section>
+
+  <!-- المرحلة 3 -->
+  <section id="s3" class="card stage hidden">
+    <h2>المرحلة 3: البرنامج الذكي</h2>
+    <p>البرنامج يقرأ الرطوبة كل دقيقة، ويقرر متى يشغّل الماء ومتى يوقفه. شغّلي المحاكاة وراقبي النبتة.</p>
+    <div class="row">
+      <span class="note">سرعة المحاكاة:</span>
+      <button class="ghost speed" data-speed="1">دقيقة كل ثانية</button>
+      <button class="ghost speed on" data-speed="10">10 دقائق كل ثانية</button>
+      <button class="ghost speed" data-speed="60">ساعة كل ثانية</button>
+    </div>
+    <div class="row">
+      <button class="ctl" data-act="start">ابدأي</button>
+      <button class="ctl ghost" data-act="pause">وقفي مؤقت</button>
+      <button class="ctl ghost" data-act="reset">ابدأي من جديد</button>
+      <span class="kpi" id="clockTxt"></span>
+    </div>
+    <label class="note">حد الجفاف (إذا قلّت الرطوبة عنه يشغّل الماء): <span id="thrTxt"></span>%</label>
+    <input id="thr" type="range" min="20" max="60" step="5" value="40">
+
+    <div class="flow">
+      <div class="box" id="bRead">١. اقرأ رطوبة التربة من الحساس</div>
+      <div class="arrow">↓</div>
+      <div class="box" id="bDecide">٢. هل الرطوبة أقل من الحد؟</div>
+      <div class="row" style="justify-content:center; gap:14px; width:100%">
+        <div class="box" id="bPump" style="max-width:300px">٣أ. نعم: شغّلي المضخة</div>
+        <div class="box" id="bWait" style="max-width:300px">٣ب. لا: انتظري وأعيدي القراءة</div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="box" id="bStop">٤. وصلت الرطوبة 75%؟ أوقفي المضخة</div>
+    </div>
+
+    <div id="plantSim"></div>
+    <div class="stat"><span>رطوبة التربة مع النظام</span><span class="kpi" id="smartTxt"></span></div>
+    <div class="bar"><div id="smartBar" style="width:0;background:var(--green)"></div></div>
+    <div class="stat"><span>رطوبة التربة بدون النظام (نسيان)</span><span class="kpi" id="noTxt"></span></div>
+    <div class="bar"><div id="noBar" style="width:0;background:var(--red)"></div></div>
+    <div class="stat"><span>الماء المستخدم (تقدير: 30 مل في الدقيقة)</span><span class="kpi" id="waterTxt">0</span></div>
+    <div class="stat"><span>المضخة</span><span id="pumpTxt">مطفأة</span></div>
+
+    <svg id="chart" viewBox="0 0 600 230" aria-label="رسم الرطوبة خلال اليوم"></svg>
+    <p class="note">الخط الأخضر: مع النظام. الخط الأحمر: بدون نظام. الخط المتقطع: حد الجفاف.</p>
+
+    <h2>سجل القرارات</h2>
+    <ul class="log" id="logBox"></ul>
+    <p id="summaryTxt" class="ok hidden"></p>
+  </section>
+
+  <!-- المرحلة 4 -->
+  <section id="s4" class="card stage hidden">
+    <h2>المرحلة 4: التنبيهات والخزان</h2>
+    <p>نضيف إشارات ألوان، وتنبيهات، ومستوى خزان الماء، لنعرف حالة النبتة من نظرة واحدة.</p>
+    <div class="row">
+      <button class="ctl" data-act="start">ابدأي</button>
+      <button class="ctl ghost" data-act="pause">وقفي مؤقت</button>
+      <button class="ctl ghost" data-act="reset">ابدأي من جديد</button>
+      <span class="kpi" id="clockTxt4"></span>
+    </div>
+    <div class="stat"><span>حالة النبتة</span><span><span class="light" id="light"></span> <span id="lightTxt"></span></span></div>
+    <div class="stat"><span>رطوبة التربة مع النظام</span><span class="kpi" id="smartTxt4"></span></div>
+    <div class="bar"><div id="smartBar4" style="width:0;background:var(--green)"></div></div>
+    <div id="alertSmart" class="ok">النظام يراقب التربة.</div>
+    <div id="alertNo" class="alert hidden">بدون النظام: التربة جفّت، والنبتة في خطر.</div>
+    <div class="stat"><span>مستوى خزان الماء (5 لتر)</span><span class="kpi" id="tankTxt"></span></div>
+    <div class="bar"><div id="tankBar" style="width:100%;background:var(--cyan)"></div></div>
+    <div id="alertTank" class="alert hidden">الخزان قرب يفرغ، عبّيه قبل الغد.</div>
+    <div class="stat"><span>عدد مرات تشغيل المضخة</span><span class="kpi" id="startsTxt">0</span></div>
+
+    <h2>وش تضيفين على النظام؟</h2>
+    <textarea id="reflect4" rows="3" placeholder="مثلاً: تنبيه على الجوال، شاشة تعرض الرطوبة..."></textarea>
+  </section>
+
+  <div class="note" style="text-align:center">متوسطة السيل الصغير · برنامج إثرائي للمكتشفات</div>
+</div>
+
+<script>
+  // تغيّر المعلمة هذا الرقم كل أسبوع لفتح المرحلة التالية
+  const UNLOCKED = 4;
+
+  const $ = id => document.getElementById(id);
+  const DAY = 1440, CLOCK0 = 360;           // اليوم بالدقائق، والساعة تبدأ 6:00 صباحاً
+  const START_M = 80, DECAY = 0.11, PUMP_RATE = 0.8, PUMP_L = 0.03, STOP_AT = 75, TANK_L = 5;
+  let threshold = 40;
+  let sim = null;
+
+  /* ---------- البوابة ---------- */
+  function setupGate() {
+    let saved = null;
+    try { saved = localStorage.getItem("dima-plant-gate"); } catch (e) {}
+    $("gateTitle").textContent = saved ? "أهلاً بعودتك! ادخلي باسمك ورقمك السري" : "أهلاً بكِ! اكتبي اسمك واختاري رقماً سرياً تتذكرينه";
+    $("gateBtn").textContent = saved ? "دخول" : "حفظ والدخول";
+    $("gateBtn").addEventListener("click", () => {
+      const name = $("gateName").value.trim().replace(/\s+/g, " ");
+      const pin = $("gatePin").value.trim();
+      if (!/^[؀-ۿa-zA-Z ]{2,30}$/.test(name)) { $("gateMsg").textContent = "اكتبي اسمك بالحروف فقط (بدون روابط أو أرقام أو رموز)."; return; }
+      if (!/^[0-9]{4,8}$/.test(pin)) { $("gateMsg").textContent = "الرقم السري أرقام فقط، من ٤ إلى ٨ أرقام."; return; }
+      if (!saved) {
+        try { localStorage.setItem("dima-plant-gate", JSON.stringify({ name, pin })); } catch (e) {}
+        return unlock();
+      }
+      let data = {};
+      try { data = JSON.parse(saved); } catch (e) {}
+      if (data.name === name && data.pin === pin) unlock();
+      else $("gateMsg").textContent = "الاسم أو الرقم السري غير صحيح.";
+    });
+  }
+  function unlock() {
+    $("gate").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    loadSaved();
+    showStage(1);
+    resetSim();
+    renderAll();
+    setInterval(tickSecond, 1000);
+  }
+
+  /* ---------- المراحل ---------- */
+  function showStage(n) {
+    if (n > UNLOCKED) { $("lockNote").textContent = "هذه المرحلة تُفتح قريباً، بعد ما تنتهي المرحلة اللي قبلها."; return; }
+    $("lockNote").textContent = "";
+    for (let i = 1; i <= 4; i++) $("s" + i).classList.toggle("hidden", i !== n);
+    document.querySelectorAll(".tab").forEach(b => {
+      const s = +b.dataset.s;
+      b.classList.toggle("on", s === n);
+      b.disabled = s > UNLOCKED;
+      b.textContent = b.textContent.replace(" (مقفلة)", "") + (s > UNLOCKED ? " (مقفلة)" : "");
+    });
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showStage(+b.dataset.s)));
+
+  /* ---------- المرحلة 1 ---------- */
+  function plantSVG(kind) {
+    const soil = kind === "wet" ? "#3b2a1f" : "#7c4a2d";
+    const sets = {
+      ok:  [[-45, "#34d399"], [45, "#34d399"], [-20, "#4ade80"], [20, "#4ade80"]],
+      dry: [[-110, "#a3a34a"], [110, "#a3a34a"], [-95, "#b45309"], [95, "#b45309"]],
+      wet: [[-30, "#84cc16"], [30, "#84cc16"]]
+    }[kind];
+    const leaves = sets.map(([a, c], i) => {
+      const cy = 100 - i * 8;
+      return `<ellipse cx="180" cy="${cy}" rx="26" ry="11" fill="${c}" transform="rotate(${a} 180 ${cy})"/>`;
+    }).join("");
+    const drops = kind === "wet" ? '<circle cx="120" cy="50" r="5" fill="#38bdf8"/><circle cx="240" cy="40" r="5" fill="#38bdf8"/><circle cx="150" cy="20" r="4" fill="#38bdf8"/>' : "";
+    return `<svg viewBox="0 0 360 240" class="pic" aria-hidden="true">
+      <path d="M120 150 H240 L225 230 H135 Z" fill="#f1f5f9"/>
+      <ellipse cx="180" cy="150" rx="60" ry="10" fill="${soil}"/>
+      <line x1="180" y1="150" x2="180" y2="100" stroke="#22c55e" stroke-width="5"/>
+      ${leaves}${drops}
+    </svg>`;
+  }
+  const plantTexts = {
+    dry: "النبتة ذبلت وأوراقها تميل للأسفل، لأن التربة صارت جافة من كثر النسيان.",
+    wet: "التربة مشبعة بالماء والجذور تختنق، والأوراق اصفرّت من الإفراط.",
+    ok:  "النبتة بصحة جيدة، لأن الماء كان بكمية مناسبة وفي وقتها."
+  };
+  document.querySelectorAll("[data-plant]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.plant;
+    $("plant1").innerHTML = plantSVG(k);
+    $("plant1Txt").textContent = plantTexts[k];
+  }));
+  document.querySelectorAll('input[name="idea"]').forEach(r => r.addEventListener("change", saveS1));
+  $("reflect1").addEventListener("input", saveS1);
+  function saveS1() {
+    const idea = document.querySelector('input[name="idea"]:checked');
+    try { localStorage.setItem("dima-plant-s1", JSON.stringify({ idea: idea ? idea.value : "", text: $("reflect1").value })); } catch (e) {}
+  }
+
+  /* ---------- المرحلة 2 ---------- */
+  $("insertBtn").addEventListener("click", () => {
+    $("sensorG").classList.add("in");
+    $("wire1").classList.add("in");
+    $("wire2").classList.add("in");
+    $("insertMsg").textContent = "تم إدخال الحساس ووصله بالأردوينو.";
+    $("insertBtn").disabled = true;
+    $("readPanel").classList.remove("hidden");
+    updateReading();
+  });
+  $("moistSlider").addEventListener("input", updateReading);
+  function updateReading() {
+    const v = +$("moistSlider").value;
+    const raw = Math.round(1023 - v * 10.23);   // مثال: التربة الجافة تعطي رقماً أكبر
+    $("rawTxt").textContent = raw + " من 1023";
+    $("stateTxt").textContent = v < 30 ? "جافة: يحتاج ماء" : v < 70 ? "مناسبة" : "رطبة: لا يحتاج ماء";
+  }
+
+  /* ---------- المحاكاة (المراحل 3 و4) ---------- */
+  function resetSim() {
+    sim = { min: 0, moist: START_M, moistNo: START_M, pump: false, water: 0, starts: 0,
+            hist: [{ t: 0, s: START_M, n: START_M }], log: [], speed: sim ? sim.speed : 10,
+            running: false, done: false, last: "wait" };
+  }
+  function clockStr(min) {
+    const m = (CLOCK0 + min) % DAY;
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  }
+  function addLog(text) {
+    sim.log.unshift(clockStr(sim.min) + " — " + text);
+    sim.log = sim.log.slice(0, 8);
+  }
+  function stepMin() {
+    sim.min++;
+    sim.moistNo = Math.max(0, sim.moistNo - DECAY);
+    if (sim.pump) {
+      sim.moist = Math.min(100, sim.moist + PUMP_RATE);
+      sim.water += PUMP_L;
+      const tankEmpty = TANK_L - sim.water <= 0;
+      if (sim.moist >= STOP_AT || tankEmpty) {
+        sim.pump = false;
+        sim.last = "stop";
+        addLog(tankEmpty ? "الخزان فرغ، فأوقفت المضخة" : "وصلت الرطوبة إلى 75%، فأوقفت المضخة");
+      } else sim.last = "pump";
+    } else {
+      sim.moist = Math.max(0, sim.moist - DECAY);
+      const hasWater = TANK_L - sim.water > 0;
+      if (sim.moist < threshold && hasWater) {
+        sim.pump = true;
+        sim.starts++;
+        sim.last = "pump";
+        addLog("التربة أقل من الحد، فشغّلت المضخة");
+      } else sim.last = "wait";
+    }
+    if (sim.min % 10 === 0) sim.hist.push({ t: sim.min, s: sim.moist, n: sim.moistNo });
+    if (sim.min >= DAY) {
+      sim.running = false;
+      sim.done = true;
+      addLog("انتهى اليوم");
+    }
+  }
+  function tickSecond() {
+    if (!sim || !sim.running) return;
+    for (let i = 0; i < sim.speed && sim.running; i++) stepMin();
+    renderAll();
+  }
+  function moistColor(m) {
+    if (m < threshold) return "var(--red)";
+    if (m < threshold + 10 || m > 85) return "var(--gold)";
+    return "var(--green)";
+  }
+  function drawChart() {
+    const W = 600, H = 230, L = 40, R = 16, T = 14, B = 26;
+    const x = t => L + (t / DAY) * (W - L - R);
+    const y = v => H - B - (v / 100) * (H - T - B);
+    const line = key => sim.hist.map(p => `${x(p.t).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    let svg = "";
+    [0, 50, 100].forEach(v => {
+      svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#334155"/>`;
+      svg += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${v}%</text>`;
+    });
+    [0, 360, 720, 1080, 1440].forEach(t => {
+      svg += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle" fill="#94a3b8" font-size="11">${clockStr(t)}</text>`;
+    });
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(threshold)}" y2="${y(threshold)}" stroke="#facc15" stroke-dasharray="6 5"/>`;
+    svg += `<polyline points="${line("n")}" fill="none" stroke="#f87171" stroke-width="2.5"/>`;
+    svg += `<polyline points="${line("s")}" fill="none" stroke="#34d399" stroke-width="2.5"/>`;
+    $("chart").innerHTML = svg;
+  }
+  function renderSim() {
+    if (!sim) return;
+    const clock = clockStr(sim.min);
+    $("clockTxt").textContent = "الساعة " + clock;
+    $("clockTxt4").textContent = "الساعة " + clock;
+    const s = sim.moist.toFixed(0), n = sim.moistNo.toFixed(0);
+    $("smartTxt").textContent = s + "%";
+    $("smartTxt4").textContent = s + "%";
+    $("smartBar").style.width = s + "%";
+    $("smartBar4").style.width = s + "%";
+    $("smartBar4").style.background = moistColor(sim.moist);
+    $("noTxt").textContent = n + "%";
+    $("noBar").style.width = n + "%";
+    $("waterTxt").textContent = sim.water.toFixed(2) + " لتر";
+    $("pumpTxt").textContent = sim.pump ? "تعمل الحين" : "مطفأة";
+    $("startsTxt").textContent = sim.starts;
+    const left = Math.max(0, TANK_L - sim.water);
+    $("tankTxt").textContent = left.toFixed(2) + " لتر";
+    $("tankBar").style.width = (left / TANK_L * 100) + "%";
+    $("alertTank").classList.toggle("hidden", left / TANK_L > 0.2);
+    $("plantSim").innerHTML = plantSVG(sim.moist < threshold ? "dry" : sim.moist > 85 ? "wet" : "ok");
+    $("logBox").innerHTML = sim.log.map(t => `<li>${t}</li>`).join("") || '<li class="note">شغّلي المحاكاة لتبدأ القرارات.</li>';
+    $("bRead").classList.toggle("on", sim.running);
+    $("bDecide").classList.toggle("on", sim.running);
+    $("bPump").classList.toggle("on", sim.pump);
+    $("bWait").classList.toggle("on", !sim.pump && sim.last === "wait");
+    $("bStop").classList.toggle("on", sim.last === "stop");
+    if (sim.done) {
+      $("summaryTxt").classList.remove("hidden");
+      $("summaryTxt").textContent = `في نهاية اليوم: مع النظام الرطوبة ${s}%، وبدون النظام ${n}%. استخدم النظام ${sim.water.toFixed(2)} لتر من الماء.`;
+    } else $("summaryTxt").classList.add("hidden");
+    drawChart();
+    renderStage4();
+  }
+  function renderStage4() {
+    const m = sim.moist;
+    $("light").style.background = moistColor(m);
+    $("lightTxt").textContent = m < threshold ? "تحتاج ماء" : m > 85 ? "تربة مشبعة" : "بحالة جيدة";
+    $("alertSmart").className = (m < threshold && !sim.pump) ? "alert" : "ok";
+    $("alertSmart").textContent = (m < threshold && !sim.pump)
+      ? "تنبيه: النبتة تحتاج ماء الحين."
+      : "النظام يراقب التربة ويسقي عند الحاجة فقط.";
+    $("alertNo").classList.toggle("hidden", sim.moistNo >= threshold);
+  }
+  function renderAll() { renderSim(); }
+
+  document.querySelectorAll(".ctl").forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.act;
+    if (act === "start") { if (sim.done) resetSim(); sim.running = true; }
+    if (act === "pause") sim.running = false;
+    if (act === "reset") { resetSim(); }
+    renderAll();
+  }));
+  document.querySelectorAll(".speed").forEach(b => b.addEventListener("click", () => {
+    sim.speed = +b.dataset.speed;
+    document.querySelectorAll(".speed").forEach(x => x.classList.toggle("on", x === b));
+  }));
+  $("thr").addEventListener("input", () => {
+    threshold = +$("thr").value;
+    $("thrTxt").textContent = threshold;
+    renderAll();
+  });
+  $("thrTxt").textContent = threshold;
+
+  $("reflect4").addEventListener("input", () => {
+    try { localStorage.setItem("dima-plant-s4", $("reflect4").value); } catch (e) {}
+  });
+  function loadSaved() {
+    try {
+      const s1 = JSON.parse(localStorage.getItem("dima-plant-s1") || "null");
+      if (s1) {
+        $("reflect1").value = s1.text || "";
+        const r = document.querySelector(`input[name="idea"][value="${s1.idea}"]`);
+        if (r) r.checked = true;
+      }
+      $("reflect4").value = localStorage.getItem("dima-plant-s4") || "";
+    } catch (e) {}
+  }
+
+  setupGate();
+</script>
+</body>
+</html>
