@@ -569,5 +569,77 @@
     .map(([sc, t]) => `<div>${plantSVG("ok", sc)}<p>${t}</p></div>`).join("");
   unlock();
 </script>
+<style>
+.devitem{background:var(--bg,#0f172a);border:1px solid #334155;border-radius:12px;padding:12px;margin:8px 0}
+.devitem textarea,#logText{width:100%;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid #334155;background:transparent;color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.devitem button{margin-top:6px}
+</style>
+<div class="wrap" id="devZone" style="margin-top:14px">
+<div class="card"><h2>تطويري أنا: ماذا لو؟</h2><p class="note">جربي كل سؤال وقولي وش صار، أو وش تتوقعين لو أضفتِ شي.</p><div id="whatList"></div></div>
+<div class="card"><h2>بنك الإضافات</h2><p class="note">إضافات ممكن تطوّرين فيها مشروعك. اختاري اللي تفكرين فيه. إذا شفتِ شي ما يناسب، المشرفات يقدرون يغيرونه.</p><div id="ideaList"></div></div>
+<div class="card"><h2>قبل وبعد: إضافاتي</h2><div id="beforeAfter"></div></div>
+<div class="card"><h2>دفتر التطوير</h2><p class="note">اكتبي كل تغيير تفكرين فيه، وليش.</p><textarea id="logText" rows="2" placeholder="مثلاً: أضفت تنبيه لأني..."></textarea><div class="row" style="margin-top:8px"><button id="logAdd">أضيفي للسجل</button></div><ul class="log" id="logList"></ul></div>
+<div class="card"><h2>أرسلي ملاحظتك للمشرفات</h2><p class="note">أي فكرة تبين تضيفينها للمشروع. كل تغيير يمر على المشرفات قبل ما يتطبق.</p><div class="row"><button id="fbBtn">افتحي نموذج الملاحظات</button><span class="note" id="fbMsg"></span></div></div>
+</div>
+<script>
+(function(){
+  const KEY = "dima";
+  const FORM_URL = "";   // رابط نموذج الملاحظات (يُضاف لاحقاً)
+  const $d = id => document.getElementById(id);
+  const load = (k, def) => { try { const v = JSON.parse(localStorage.getItem("dev-" + KEY + "-" + k)); return v == null ? def : v; } catch (e) { return def; } };
+  const save = (k, v) => { try { localStorage.setItem("dev-" + KEY + "-" + k, JSON.stringify(v)); } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let data = null, chosen = load("chosen", []), log = load("log", []), whatNotes = load("whatif", {});
+
+  function renderWhatIf() {
+    $d("whatList").innerHTML = data.whatIf.map((q, i) =>
+      `<div class="devitem"><strong>${esc(q)}</strong><textarea data-w="${i}" rows="2" placeholder="جربي وقولي وش صار...">${esc(whatNotes[i] || "")}</textarea></div>`).join("");
+    document.querySelectorAll("[data-w]").forEach(t => t.addEventListener("input", () => {
+      whatNotes[t.dataset.w] = t.value; save("whatif", whatNotes);
+    }));
+  }
+  function renderIdeas() {
+    $d("ideaList").innerHTML = data.ideas.map(x => {
+      const on = chosen.includes(x.id);
+      return `<div class="devitem"><strong>${esc(x.title)}</strong> <span class="note">· المرحلة ${x.stage}</span>
+        <p>${esc(x.text)}</p><p class="note">الفائدة: ${esc(x.pros)} · التحدي: ${esc(x.cons)}</p>
+        <button data-id="${esc(x.id)}" class="${on ? "" : "ghost"}">${on ? "أزيلي الإضافة" : "أضيفيها لمشروعي"}</button></div>`;
+    }).join("");
+    document.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.id;
+      chosen = chosen.includes(id) ? chosen.filter(v => v !== id) : [...chosen, id];
+      save("chosen", chosen);
+      renderIdeas(); renderBefore();
+    }));
+  }
+  function renderBefore() {
+    const items = data.ideas.filter(x => chosen.includes(x.id)).map(x => `<li>${esc(x.title)}</li>`).join("");
+    $d("beforeAfter").innerHTML = items ? `<ul class="log">${items}</ul>` : '<p class="note">ما أضفتِ شي بعد. اختاري من بنك الإضافات.</p>';
+  }
+  function renderLog() {
+    $d("logList").innerHTML = log.map((e, i) =>
+      `<li>${esc(e.date)}: ${esc(e.text)} <button class="ghost" data-del="${i}" style="padding:2px 8px">حذف</button></li>`).join("")
+      || '<li class="note">السجل فاضي.</li>';
+    document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+      log.splice(+b.dataset.del, 1); save("log", log); renderLog();
+    }));
+  }
+  $d("logAdd").addEventListener("click", () => {
+    const t = $d("logText").value.trim();
+    if (!t) return;
+    log.unshift({ date: new Date().toLocaleDateString("ar-SA"), text: t });
+    save("log", log); $d("logText").value = ""; renderLog();
+  });
+  $d("fbBtn").addEventListener("click", () => {
+    if (FORM_URL) window.open(FORM_URL, "_blank");
+    else $d("fbMsg").textContent = "نموذج الملاحظات يُضاف قريباً.";
+  });
+  renderLog();
+  fetch("ideas.json").then(r => r.json()).then(j => {
+    data = j; renderWhatIf(); renderIdeas(); renderBefore();
+  }).catch(() => { $d("ideaList").innerHTML = '<p class="note">تعذّر تحميل بنك الإضافات الحين. حدّثي الصفحة.</p>'; });
+})();
+</script>
 </body>
 </html>
