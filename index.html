@@ -19,25 +19,25 @@
     background-size: 260px 240px; animation: drift 40s linear infinite; opacity:.8; }
   @keyframes drift { to { background-position: 260px 240px; } }
 
-  .wrap { position:relative; max-width:760px; margin:0 auto; display:grid; gap:18px; }
-  .hero { text-align:center; padding:26px 16px 10px; }
-  .hero-icon { width:110px; height:110px; margin:0 auto 10px; display:block; }
+  .wrap { position:relative; max-width:760px; margin:0 auto; display:grid; gap:12px; }
+  .hero { text-align:center; padding:12px 16px 4px; }
+  .hero-icon { width:64px; height:64px; margin:0 auto 6px; display:block; }
   .rays { animation: twinkle 2.4s ease-in-out infinite; transform-origin:55px 50px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   h1 { margin:0; font-size:2rem; background:linear-gradient(90deg, var(--teal), var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .lead { margin:8px 0 0; color:var(--muted); line-height:1.8; }
   .sub { margin:6px 0 0; color:var(--gold); font-size:1.05rem; font-weight:600; }
 
-  .project { display:grid; grid-template-columns:72px 1fr; gap:16px; align-items:center; padding:18px;
+  .project { display:grid; grid-template-columns:56px 1fr; gap:12px; align-items:center; padding:14px;
     border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(34,211,238,.35);
     backdrop-filter: blur(6px); transition: transform .2s, box-shadow .2s, border-color .2s; text-decoration:none; color:inherit; }
   a.project:hover { transform: translateY(-3px); box-shadow:0 10px 30px rgba(34,211,238,.25); border-color:var(--gold); }
   .project.soon { opacity:.5; border-style:dashed; }
-  .strip { display:flex; justify-content:center; gap:22px; margin:14px 0 4px; }
-  .strip svg { width:34px; height:34px; filter:drop-shadow(0 0 6px currentColor); }
-  .icon { width:72px; height:72px; border-radius:18px; display:grid; place-items:center;
+  .strip { display:flex; justify-content:center; gap:16px; margin:8px 0 2px; }
+  .strip svg { width:24px; height:24px; filter:drop-shadow(0 0 6px currentColor); }
+  .icon { width:56px; height:56px; border-radius:14px; display:grid; place-items:center;
     background: linear-gradient(135deg, rgba(34,211,238,.25), rgba(250,204,21,.2)); }
-  .icon svg { width:44px; height:44px; }
+  .icon svg { width:34px; height:34px; }
   .project h2 { margin:0 0 4px; font-size:1.15rem; }
   .project p { margin:0; color:var(--muted); line-height:1.7; font-size:.95rem; }
   .cta { display:inline-block; margin-top:8px; font-size:.9rem; color:var(--gold); font-weight:600; }
@@ -46,7 +46,7 @@
   .footer { text-align:center; color:var(--muted); font-size:.85rem; padding:8px; }
   .toplogos { display:flex; justify-content:center; align-items:center; gap:18px; padding:6px 0 0; flex-wrap:wrap; }
   .logo { flex:0 0 auto; width:220px; display:flex; justify-content:center; align-items:center; background:#ffffff; border:2px solid var(--gold); border-radius:14px; padding:10px 14px; }
-  .logo img { height:96px; width:auto; max-width:100%; object-fit:contain; display:block; }
+  .logo img { height:64px; width:auto; max-width:100%; object-fit:contain; display:block; }
 </style>
 </head>
 <body>
