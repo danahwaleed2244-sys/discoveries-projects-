@@ -26,6 +26,7 @@
 <div id="board" class="hidden">
   <div class="card"><h2 style="color:#22d3ee;font-size:1.05rem">ملاحظات الطالبات</h2><div id="feedback"></div></div>
   <div class="card"><h2 style="color:#22d3ee;font-size:1.05rem">تقدم الطالبات (آخر حفظ)</h2><div id="progress"></div></div>
+  <div class="card"><h2 style="color:#22d3ee;font-size:1.05rem">نشاط الطالبات في المنصة</h2><div id="activity"></div></div>
 </div>
 <script>
   const API = "https://script.google.com/macros/s/AKfycbw4d1uwuAgWYxAS4nT5Y4o7haCGgc7qDtNfXZC-6-mZMyT_Jgd7rSMrJGmn2xyK9Un2KA/exec";   // نفس رابط تطبيق الويب اللي في صفحات المشاريع
@@ -60,6 +61,28 @@
           return `<tr><td>${esc(x.project)}</td><td>${esc(x.name)}</td><td>${ideas}</td><td>${log}</td><td>${esc(x.date.slice(0, 16))}</td></tr>`;
         }).join("") + "</table>"
       : '<p class="note">ما فيه تقدم محفوظ بعد.</p>';
+
+    const act = {};
+    rows.filter(x => x.type === "event").forEach(x => {
+      const k = x.project + "|" + x.name;
+      const p = JSON.parse(x.payload || "{}");
+      if (!act[k]) act[k] = { project: x.project, name: x.name, stages: new Set(), ideas: 0, logs: 0, whatif: new Set(), last: "" };
+      const a = act[k];
+      if (p.event === "stage_open") a.stages.add(p.stage);
+      if (p.event === "idea_add") a.ideas++;
+      if (p.event === "log_add") a.logs++;
+      if (p.event === "whatif") a.whatif.add(p.q);
+      if (p.at && p.at > a.last) a.last = p.at;
+    });
+    const actList = Object.values(act);
+    document.getElementById("activity").innerHTML = actList.length
+      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>المراحل اللي فتحتها</th><th>أفكار أضافتها</th><th>أسطر دفترها</th><th>أسئلة ماذا لو</th><th>آخر نشاط</th></tr>" +
+        actList.map(a => {
+          const stages = [...a.stages].sort((x, y) => x - y).join("، ") || "—";
+          const when = a.last ? new Date(a.last).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—";
+          return `<tr><td>${esc(a.project)}</td><td>${esc(a.name)}</td><td>${esc(stages)}</td><td>${a.ideas}</td><td>${a.logs}</td><td>${a.whatif.size}</td><td>${esc(when)}</td></tr>`;
+        }).join("") + "</table>"
+      : '<p class="note">ما فيه نشاط مسجّل بعد.</p>';
   }
 </script>
 </body>

@@ -416,6 +416,7 @@
 
   function setVersion(n) {
     if (n > UNLOCKED) return;
+    if (window.trackStage) window.trackStage(n);
     silentUnplug();
     S.version = n;
     S.speed = n === 1 ? 3600 : 1;
@@ -650,6 +651,13 @@
              payload: { chosen, chosenTitles: data ? data.ideas.filter(x => chosen.includes(x.id)).map(x => x.title) : [], log, whatif: whatNotes } });
     }, 600);
   }
+  var seenStage = new Set();
+  function logEvent(ev, extra) {
+    if (!session) return;
+    post({ action: "save", project: KEY, name: session.name, pin: session.pin, type: "event",
+           payload: Object.assign({ event: ev, at: new Date().toISOString() }, extra || {}) });
+  }
+  window.trackStage = function (n) { if (seenStage.has(n)) return; seenStage.add(n); logEvent("stage_open", { stage: n }); };
   function renderAll() { renderWhatIf(); renderIdeas(); renderBefore(); renderLog(); }
   function renderWhatIf() {
     if (!data) return;
@@ -658,6 +666,7 @@
     document.querySelectorAll("[data-w]").forEach(t => t.addEventListener("input", () => {
       whatNotes[t.dataset.w] = t.value; pushState();
     }));
+    document.querySelectorAll("[data-w]").forEach(t => t.addEventListener("change", () => logEvent("whatif", { q: +t.dataset.w })));
   }
   function renderIdeas() {
     if (!data) return;
@@ -670,6 +679,7 @@
     document.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.id;
       chosen = chosen.includes(id) ? chosen.filter(v => v !== id) : [...chosen, id];
+      if (chosen.includes(id)) logEvent("idea_add", { id });
       renderIdeas(); renderBefore(); pushState();
     }));
   }
@@ -690,6 +700,7 @@
     const t = $d("logText").value.trim();
     if (!t) return;
     log.unshift({ date: new Date().toLocaleDateString("ar-SA"), text: t });
+    logEvent("log_add", { chars: t.length });
     $d("logText").value = "";
     renderLog(); pushState();
   });
@@ -702,6 +713,7 @@
     const r = await post({ action: "login", name, pin });
     if (!r.ok) { $d("stMsg").textContent = r.error; return; }
     session = { name, pin };
+    seenStage = new Set(); logEvent("login", {});
     try { sessionStorage.setItem("dev-session-" + KEY, JSON.stringify(session)); } catch (e) {}
     const st = await get({ action: "load", project: KEY, name, pin });
     if (st.ok && st.state) {
