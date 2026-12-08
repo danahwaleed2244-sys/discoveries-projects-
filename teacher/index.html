@@ -66,21 +66,22 @@
     rows.filter(x => x.type === "event").forEach(x => {
       const k = x.project + "|" + x.name;
       const p = JSON.parse(x.payload || "{}");
-      if (!act[k]) act[k] = { project: x.project, name: x.name, stages: new Set(), ideas: 0, logs: 0, whatif: new Set(), last: "" };
+      if (!act[k]) act[k] = { project: x.project, name: x.name, stages: new Set(), ideas: 0, logs: 0, whatif: new Set(), last: "", logins: 0, lastLogin: "" };
       const a = act[k];
       if (p.event === "stage_open") a.stages.add(p.stage);
       if (p.event === "idea_add") a.ideas++;
       if (p.event === "log_add") a.logs++;
       if (p.event === "whatif") a.whatif.add(p.q);
+      if (p.event === "login") { a.logins++; if (p.at && p.at > a.lastLogin) a.lastLogin = p.at; }
       if (p.at && p.at > a.last) a.last = p.at;
     });
     const actList = Object.values(act);
     document.getElementById("activity").innerHTML = actList.length
-      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>المراحل اللي فتحتها</th><th>أفكار أضافتها</th><th>أسطر دفترها</th><th>أسئلة ماذا لو</th><th>آخر نشاط</th></tr>" +
+      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>المراحل اللي فتحتها</th><th>أفكار أضافتها</th><th>أسطر دفترها</th><th>أسئلة ماذا لو</th><th>عدد الدخول</th><th>آخر دخول</th><th>آخر نشاط</th></tr>" +
         actList.map(a => {
           const stages = [...a.stages].sort((x, y) => x - y).join("، ") || "—";
-          const when = a.last ? new Date(a.last).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—";
-          return `<tr><td>${esc(a.project)}</td><td>${esc(a.name)}</td><td>${esc(stages)}</td><td>${a.ideas}</td><td>${a.logs}</td><td>${a.whatif.size}</td><td>${esc(when)}</td></tr>`;
+          const fmt = t => t ? new Date(t).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—";
+          return `<tr><td>${esc(a.project)}</td><td>${esc(a.name)}</td><td>${esc(stages)}</td><td>${a.ideas}</td><td>${a.logs}</td><td>${a.whatif.size}</td><td>${a.logins}</td><td>${esc(fmt(a.lastLogin))}</td><td>${esc(fmt(a.last))}</td></tr>`;
         }).join("") + "</table>"
       : '<p class="note">ما فيه نشاط مسجّل بعد.</p>';
   }
