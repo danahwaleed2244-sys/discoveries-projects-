@@ -53,12 +53,13 @@
     rows.filter(x => x.type === "state").forEach(x => { latest[x.project + "|" + x.name] = x; });
     const items = Object.values(latest);
     document.getElementById("progress").innerHTML = items.length
-      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>الإضافات المختارة</th><th>سجل التطوير</th><th>آخر حفظ</th></tr>" +
+      ? "<table><tr><th>المشروع</th><th>الطالبة</th><th>المرحلة الحالية</th><th>الإضافات المختارة</th><th>سجل التطوير</th><th>آخر حفظ</th></tr>" +
         items.map(x => {
           const st = JSON.parse(x.payload || "{}");
           const ideas = (st.chosenTitles || st.chosen || []).map(esc).join("، ") || "—";
           const log = (st.log || []).map(e => `<div>${esc(e.date)}: ${esc(e.text)}</div>`).join("") || "—";
-          return `<tr><td>${esc(x.project)}</td><td>${esc(x.name)}</td><td>${ideas}</td><td>${log}</td><td>${esc(x.date.slice(0, 16))}</td></tr>`;
+          const stage = st.stage ? "المرحلة " + st.stage : "—";
+          return `<tr><td>${esc(x.project)}</td><td>${esc(x.name)}</td><td>${esc(stage)}</td><td>${ideas}</td><td>${log}</td><td>${esc(x.date.slice(0, 16))}</td></tr>`;
         }).join("") + "</table>"
       : '<p class="note">ما فيه تقدم محفوظ بعد.</p>';
 

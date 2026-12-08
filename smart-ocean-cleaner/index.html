@@ -151,6 +151,7 @@
   /* ---------- الاختيار بين المراحل ---------- */
   function showStage(n) {
     if (n > UNLOCKED) { $("lockNote").textContent = "هذه المرحلة تُفتح قريباً، بعد ما تنتهي المرحلة اللي قبلها."; return; }
+    window.currentStage = n;
     if (window.trackStage) window.trackStage(n);
     $("lockNote").textContent = "";
     for (let i = 1; i <= 4; i++) $("s" + i).classList.toggle("hidden", i !== n);
@@ -416,7 +417,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       post({ action: "save", project: KEY, name: session.name, pin: session.pin, type: "state",
-             payload: { chosen, chosenTitles: data ? data.ideas.filter(x => chosen.includes(x.id)).map(x => x.title) : [], log, whatif: whatNotes } });
+             payload: { stage: window.currentStage || 1, chosen, chosenTitles: data ? data.ideas.filter(x => chosen.includes(x.id)).map(x => x.title) : [], log, whatif: whatNotes } });
     }, 600);
   }
   var seenStage = new Set();
