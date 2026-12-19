@@ -577,6 +577,7 @@
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .devitem button{margin-top:6px}
 </style>
+<div class="wrap" id="labsZone" style="margin-top:14px"></div>
 <div class="wrap" id="devZone" style="margin-top:14px">
 <div class="card"><h2>دخول الطالبة</h2><p class="note">اكتبي اسمك ورقمك السري. أول مرة يُحفظ الرقم، وبعدها تدخلين بنفس البيانات ويرجع تطويرك.</p>
   <div class="row"><input id="stName" placeholder="اسمك الكامل" maxlength="30"><input id="stPin" type="password" inputmode="numeric" placeholder="رقم سري من ٤ أرقام" maxlength="8"></div>
@@ -691,6 +692,11 @@
     else $d("fbMsg").textContent = r.error;
   });
 
+  window.addDevLog = function (t) {
+    log.unshift({ date: new Date().toLocaleDateString("ar-SA"), text: t });
+    logEvent("lab_result", {});
+    renderLog(); pushState();
+  };
   localLoad();
   renderLog();
   try {
@@ -701,5 +707,7 @@
     .catch(() => { $d("ideaList").innerHTML = '<p class="note">تعذّر تحميل بنك الإضافات الحين. حدّثي الصفحة.</p>'; });
 })();
 </script>
+<script src="../assets/labs-common.js"></script>
+<script src="labs.js"></script>
 </body>
 </html>
